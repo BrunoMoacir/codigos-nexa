@@ -34,7 +34,7 @@ def _chave_do_limite(request: Request) -> str:
     autorizacao = request.headers.get("authorization") or ""
     if autorizacao.lower().startswith("bearer "):
         try:
-            from jose import jwt
+            import jwt
 
             from app.core.security import ALGORITHM, SECRET_KEY
 

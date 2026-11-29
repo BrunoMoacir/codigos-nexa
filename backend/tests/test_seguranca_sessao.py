@@ -78,7 +78,7 @@ class TestCorteDeSessao:
         assert sessao_invalidada(um_segundo_antes, corte) is True
 
     def test_os_dois_tipos_de_token_carregam_iat(self):
-        from jose import jwt
+        import jwt
 
         from app.core.security import ALGORITHM, SECRET_KEY
 

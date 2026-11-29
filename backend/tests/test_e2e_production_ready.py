@@ -72,8 +72,8 @@ async def auth(client: AsyncClient) -> dict:
     assert login.status_code == 200, f"Falha no login: {login.text}"
     token = login.json()["access_token"]
 
-    from jose import jwt
-    user_id = jwt.get_unverified_claims(token)["sub"]
+    import jwt
+    user_id = jwt.decode(token, options={"verify_signature": False})["sub"]
 
     return {"headers": {"Authorization": f"Bearer {token}"}, "user_id": user_id}
 
