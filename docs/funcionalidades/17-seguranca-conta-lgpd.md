@@ -255,12 +255,15 @@ própria do `requirements.txt`. Sem isso, um `pip install -r` limpo
 reinstalaria as versões vulneráveis — e foi justamente por não estarem escritos
 ali que ficaram invisíveis ao `--no-deps`.
 
-Dos 33 restantes, ~28 são a família langchain/langgraph 0.2.x (o baseline
-declarado, atrás da migração para 1.x); o resto é `protobuf` (salto de major,
-não avaliado), `pip` (a ferramenta, não runtime) e `ecdsa`
-(`PYSEC-2026-1325`, **sem versão de correção publicada** — entra por
-`python-jose`, e este projeto assina com **HS256/HMAC**, então o caminho ECDSA
-nunca é exercitado; reavaliar se `ALGORITHM` mudar para ES256).
+Dos 33 restantes, ~28 eram a família langchain/langgraph 0.2.x (o baseline
+declarado, atrás da migração para 1.x); o resto era `protobuf`, `pip` e
+`ecdsa` (`PYSEC-2026-1325`, sem correção, vindo do `python-jose`).
+
+**Rodada de 2026-11-29:** o `python-jose` (sem manutenção, com CVE sem
+correção) foi trocado pelo **PyJWT**, o que tirou `ecdsa` e `pyasn1` da
+árvore, e as demais transitivas subiram para versões corrigidas. Fora da
+família langchain/langgraph a árvore resolvida está em **zero**; os 34 avisos
+restantes são todos dessa família (detalhe em `docs/SEGURANCA.md` §7).
 
 ---
 

@@ -75,36 +75,59 @@ pelo conftest (4 instâncias).
 
 ## 7. Dependências (SCA)
 
-- Job `security-audit` no CI: `pip-audit` sobre os pins exatos do
-  `requirements.txt`. **Qualquer CVE novo quebra o build.**
-- Upgrades de 2026-07-12 (validados com a suíte completa verde):
-  fastapi 0.139 / starlette 1.3.1, python-multipart 0.0.31,
-  python-jose 3.5.0, requests 2.33, python-dotenv 1.2.2,
-  pydantic-settings 2.14.2, duckdb 1.4.4, scikit-learn 1.8.0,
-  pyarrow 23.0.1.
+- Job `security-audit` no CI, em dois passos:
+  1. `pip-audit` sobre os pins exatos do `requirements.txt` (`--no-deps`).
+     **Qualquer CVE novo fora do baseline abaixo quebra o build.**
+  2. Catraca da árvore **resolvida** (`scripts/audit_arvore_completa.py`):
+     falha se o total subir em relação a `backend/security_baseline.json`.
+- Rodada de 2026-11-29 (suíte inteira verde num ambiente igual ao do CI):
+  - o `pip install -r requirements.txt` voltou a resolver (o pacote
+    `langchain` 0.2, que não era importado, travava o numpy em <2 contra o
+    SALib);
+  - `python-jose` → **PyJWT 2.15** (o python-jose está sem manutenção e tinha
+    CVE sem correção; saíram junto `ecdsa` e `pyasn1`);
+  - aiohttp 3.14.4, anyio 4.14.2, msgpack 1.2.3, pillow 13.0.0,
+    setuptools 84.1.0, tornado 6.6.1, urllib3 2.8.0, black 26.10.1,
+    numpy 2.4.6;
+  - **fora da família langchain/langgraph a árvore resolvida está em zero**
+    (eram 156 CVEs em 33 pacotes em 2026-08; 33 em 14 pacotes antes desta
+    rodada). Restam 34 avisos, todos na família abaixo.
+- Política de versão: só entra versão publicada há pelo menos duas semanas.
 
 ### Baseline aceito (ignores no CI — revisar a cada trimestre)
 
-| ID | Pacote | Racional |
-|----|--------|----------|
-| PYSEC-2026-83 | langgraph 0.2.28 | Fix só na linha 1.x (reescrita do agente). Migração planejada. |
-| CVE-2024-8309 | langchain 0.2.16 | Vetor é `SQLDatabaseChain` — **não usado** (agente = `create_react_agent` + tools próprias). Fix 0.2.19 nunca foi publicado no PyPI. |
-| CVE-2024-7774 | langchain 0.2.16 | Path traversal em store local não utilizado. Sem fix na série 0.2. |
-| CVE-2026-55443 | langchain 0.2.16 | Fix só em 1.3.9. |
-| PYSEC-2026-76 | langchain-openai 0.1.25 | Fix só em 1.1.14. |
+Todos na família langgraph/langchain 0.2.x, e todos com correção só na linha
+1.x (migração do agente). Nenhum vetor está no caminho de uso:
 
-**Dívida planejada:** migrar o agente para langchain/langgraph 1.x zera o
-baseline. Até lá, os vetores conhecidos não estão no caminho de uso.
+| ID | Pacote | Por que não alcança a HIVE |
+|----|--------|----------------------------|
+| PYSEC-2026-83, PYSEC-2026-1527, PYSEC-2026-2573 | langgraph / langgraph-checkpoint | Desserialização de checkpoint: exige escrever no banco/Redis do checkpointer, que já é fronteira de confiança |
+| PYSEC-2026-2574 | langgraph-checkpoint | RCE na camada de **cache** do LangGraph — o projeto não liga cache |
+| PYSEC-2026-2194 | langgraph | SDK cliente de servidores LangGraph — não usado |
+| PYSEC-2026-3635, CVE-2026-115883 | langgraph-checkpoint-postgres | Colisão de namespace do **store** — o projeto só usa o checkpointer |
+| PYSEC-2026-2556 | langchain-anthropic | Confinamento de caminho em loaders de arquivo — não usados |
+| PYSEC-2026-76 | langchain-openai | SSRF na contagem de tokens de **imagem** — o agente não manda imagem |
+
+As transitivas da mesma família (langchain-core, langsmith, langgraph-sdk)
+entram só na catraca. **Dívida planejada:** migrar o agente para
+langchain/langgraph 1.x zera o baseline e a catraca.
 
 ## 8. Incidente conhecido — chaves vazadas no git (2026-07-12)
 
 `.env` (raiz, **tracked**) e `backend/.env.example` continham chaves
 reais de OpenAI e Anthropic. Os arquivos foram sanitizados, e o
 `.gitignore` passou a cobrir `.env` — mas **o histórico do git preserva
-as chaves**. Ações obrigatórias do operador:
+as chaves**.
 
-1. **Revogar/rotacionar as duas chaves** nos consoles da OpenAI e da
-   Anthropic (feito? ☐).
+Revisão de 2026-11: o histórico também tem um `backend/.env` (commits de
+jan–mar/2026) com o **segredo da Pluggy**, uma **chave da OpenAI** e a
+**`DATABASE_URL` com senha**, e o `.env` da raiz com uma chave da
+Anthropic (mai/2026). **O repositório no GitHub é público**, então essas
+credenciais devem ser tratadas como expostas. Ações obrigatórias do operador:
+
+1. **Revogar/rotacionar** a chave da OpenAI, a da Anthropic, o client
+   secret da Pluggy e a senha do banco que estava na URL (feito? ☐).
+   Tornar o repositório privado não desfaz a exposição; só a rotação desfaz.
 2. `git rm --cached .env` + commit (tira o arquivo do versionamento;
    o local continua funcionando).
 3. Se o repositório for público ou for tornado público: reescrever o
@@ -123,6 +146,8 @@ as chaves**. Ações obrigatórias do operador:
 | **Pluggy `POST /pluggy/items`** | `item_id` com formato UUID (sem path injection na API da Pluggy). O item precisa ter `clientUserId` igual ao usuário logado: antes, quem obtivesse o id do item de outra pessoa vinculava o banco dela à própria conta |
 | **Web Push (SSRF)** | O endpoint de inscrição só é aceito em https:443 de um serviço de push conhecido (FCM, Mozilla, Apple, WNS). O host é lido pelo `urlparse` e pelo parser do urllib3 (o que conecta), e os dois têm de concordar; `\`, `@`, credencial na URL, espaço, controle e não-ASCII são recusados, porque é nessas URLs que os dois parsers divergem. O envio não segue redirecionamento. Antes, qualquer URL virava uma requisição do servidor; endpoints antigos fora da regra são revogados no próximo envio |
 | **Token do widget nativo** | `hwt_` + 32 bytes aleatórios; só o SHA-256 no banco; escopo de uma rota (`GET /widget/margem`); 90 dias; um por aparelho; revogado no logout, `logout-all`, **reset de senha** e exclusão LGPD, e recusado se for anterior ao último corte de sessão (`sessions_valid_from`) ou se a conta estiver inativa. O reset de senha e o `logout-all` também revogam os aparelhos de push nativo. O JWT não abre a rota do widget e o token do widget não abre nenhuma outra |
+| **Imagem Docker da API** | O `.dockerignore` só excluía `.env` e `finance.duckdb` da **raiz**, e o `Dockerfile` copia `backend/` inteiro: quem fizesse o build na própria máquina levava o `backend/.env` (todas as chaves) e o banco local para dentro da imagem. Agora `**/.env*`, bancos, chaves de assinatura e configs do Firebase ficam fora em qualquer pasta |
+| **Schema só por migração** | `pluggy_items` (conexões Open Finance) não tinha migração e só existia porque a API roda `create_all` ao subir; um banco montado com `alembic upgrade head` ficava sem ela. A migração `e8a4c2f6b1d3` cria a tabela quando falta e não toca nas existentes |
 | **Push FCM** | Conta de serviço só em variável de ambiente (segredo); notificação com visibilidade privada na tela de bloqueio; URL de destino forçada a rota interna; token inválido revogado sozinho; token transferido quando o aparelho troca de conta |
 | **App nativo** | Sem código remoto (`server.url`), sem navegação para fora do WebView, sem texto puro, backup desligado, credenciais do widget no Keystore/Keychain (`ThisDeviceOnly`). Detalhes em [APP_NATIVO.md](APP_NATIVO.md) |
 | **Agente de IA** | Ferramentas de plano superior respondem "RECURSO DO PLANO X" em vez de entregar o recurso pelo chat (o gating vale também pela conversa) |
