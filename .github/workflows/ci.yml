@@ -30,7 +30,7 @@ jobs:
       DATABASE_URL: postgresql://nexa:nexa_test_password@localhost:5432/nexa_test
       REDIS_URL: redis://localhost:6379/0
       SECRET_KEY: ci_secret_key_not_for_production
-      _CLIENT_ID: mock_client_id
+      PLUGGY_CLIENT_ID: mock_client_id
       PLUGGY_CLIENT_SECRET: mock_client_secret
       OPENAI_API_KEY: mock_openai_key
       LLM_PROVIDER: openai
@@ -45,10 +45,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
 
+      # requirements-dev = requirements.txt + o que só a suíte usa
+      # (pytest-asyncio, asgi-lifespan, streamlit da demo)
       - name: Install dependencies
-        run: pip install -r backend/requirements.txt
+        run: pip install -r backend/requirements-dev.txt
 
       - name: Run Alembic migrations
         working-directory: backend
@@ -76,17 +80,19 @@ jobs:
 
       # Audita exatamente os pins do requirements.txt (sem resolver deps).
       #
-      # BASELINE ACEITO — família langchain/langgraph 0.2.x. TODOS têm o mesmo
-      # bloqueio: o fix exige langchain/langgraph 1.x, que é reescrita do
-      # agente. Racional e mitigação: docs/SEGURANCA.md.
+      # BASELINE ACEITO — só a família langgraph/langchain 0.2.x. Todos têm o
+      # mesmo bloqueio: o fix exige a linha 1.x, que é a migração do agente.
+      # Nenhum vetor está no caminho de uso (racional por ID em
+      # docs/SEGURANCA.md §7).
       #
-      # Revisado em 2026-08-25. A lista tinha 5 entradas e o `pip-audit`
-      # reportava 14 vulnerabilidades — ou seja, o job REPROVAVA, e reprovava
-      # desde antes desta rodada: PYSEC-2026-2194 (langgraph), PYSEC-2026-2192
-      # e -2555 (langchain) e PYSEC-2026-2556 (langchain-anthropic) já estavam
-      # nos pins originais e fora do baseline. `CVE-2026-55443` era ignore
-      # obsoleto (não aparece mais) e saiu: ignore que não corresponde a nada
-      # mascara o próximo.
+      # Revisado em 2026-11-29 (rodada de dependências):
+      #   - saíram os 5 ignores do pacote `langchain` (removido: não era
+      #     importado e era ele que travava o numpy em <2) e o do `ecdsa`
+      #     (saiu junto com o python-jose, trocado pelo PyJWT);
+      #   - entrou CVE-2026-115883 (store de namespaces do Postgres — mesma
+      #     classe do PYSEC-2026-3635; o projeto só usa o checkpointer).
+      # Ignore que não corresponde a nada mascara o próximo: a lista só tem
+      # IDs que o pip-audit de fato reporta.
       #
       # Qualquer CVE NOVO fora desta lista quebra o build. Ao subir a família
       # para 1.x, esta lista inteira deve ser esvaziada e o job re-rodado.
@@ -100,24 +106,16 @@ jobs:
             --ignore-vuln PYSEC-2026-2573 \
             --ignore-vuln PYSEC-2026-2574 \
             --ignore-vuln PYSEC-2026-3635 \
-            --ignore-vuln PYSEC-2026-2192 \
-            --ignore-vuln PYSEC-2026-2555 \
+            --ignore-vuln CVE-2026-115883 \
             --ignore-vuln PYSEC-2026-2556 \
-            --ignore-vuln CVE-2024-8309 \
-            --ignore-vuln CVE-2024-7774 \
-            --ignore-vuln PYSEC-2026-76 \
-            --ignore-vuln PYSEC-2026-1325
-      # PYSEC-2026-1325 (ecdsa): pip-audit não lista versão de correção — é
-      # limitação conhecida de implementação em Python puro. O `ecdsa` entra
-      # por `python-jose`, e este projeto assina com **HS256 (HMAC)**: o
-      # caminho ECDSA nunca é exercitado. Reavaliar se ALGORITHM mudar para
-      # ES256/ES384 em app/core/security.py.
+            --ignore-vuln PYSEC-2026-76
 
-      # O passo acima audita só os pins DIRETOS (`--no-deps`). A árvore
-      # RESOLVIDA tinha 156 CVEs em 33 pacotes quando isto foi medido
-      # (2026-08-25) — urllib3, tornado, cryptography, aiohttp, pillow,
-      # setuptools — todos invisíveis ali. Corrigir os 33 é uma rodada de
-      # dependências; o que esta catraca faz é impedir que o número CRESÇA.
+      # O passo acima audita só os pins DIRETOS (`--no-deps`). Esta catraca
+      # audita a árvore RESOLVIDA e falha se o total subir em relação a
+      # security_baseline.json. Em 2026-11-29 a árvore fora da família
+      # langchain/langgraph chegou a ZERO (eram 156 CVEs em 33 pacotes em
+      # 2026-08-25); o que resta é só o baseline acima, nas transitivas da
+      # mesma família (langchain-core, langsmith, langgraph-sdk).
       - name: Audit transitive tree (ratchet)
         working-directory: backend
         run: |
@@ -166,5 +164,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # O Dockerfile da API fica na raiz (contexto = repositório inteiro, filtrado
+      # pelo .dockerignore). `docker build ./backend` procurava um
+      # backend/Dockerfile que nunca existiu.
       - name: Build Docker image
-        run: docker build -t nexa-api ./backend
+        run: docker build -t nexa-api -f Dockerfile .
