@@ -154,23 +154,37 @@ async def lifespan(app: FastAPI):
         logger.warning("Error closing Redis: %s", e)
 
 
-# Rate limiter global (por IP) com storage Redis para ser eficaz em múltiplas instâncias.
-# Fallback para storage em memória se Redis não estiver configurado.
-# default_limits aplica-se a TODAS as rotas que não têm @limiter.limit() próprio.
-# Rotas pesadas (forecast, agent) definem seus próprios limites mais restritivos.
-try:
-    limiter = Limiter(
-        key_func=get_remote_address,
-        storage_uri=settings.REDIS_URL,
-        default_limits=["60/minute"],
-    )
-    logger.info("Rate limiter: Redis storage (%s), default=60/min", settings.REDIS_URL)
-except Exception:
-    limiter = Limiter(
-        key_func=get_remote_address,
-        default_limits=["60/minute"],
-    )
-    logger.warning("Rate limiter: in-memory storage (Redis indisponível), default=60/min")
+def _criar_limiter(storage_uri: str | None) -> Limiter:
+    """
+    Rate limiter global (por IP), com storage Redis para valer entre instâncias.
+
+    `default_limits` aplica-se a TODAS as rotas sem @limiter.limit() próprio;
+    rotas pesadas (forecast, agent) definem limites mais restritivos.
+
+    Redis fora do ar NÃO pode derrubar a API. Criar o Limiter não conecta em
+    nada, então um try/except em volta da criação nunca via a queda: ela
+    estourava em cada request, e o SlowAPIMiddleware respondia 500 em toda
+    rota limitada (`'ConnectionError' object has no attribute 'detail'`).
+    Agora a queda troca o limite para memória do processo (o slowapi volta
+    para o Redis sozinho quando ele se recupera) e, em último caso, o erro é
+    logado e a request segue.
+    """
+    try:
+        limiter = Limiter(
+            key_func=get_remote_address,
+            storage_uri=storage_uri,
+            default_limits=["60/minute"],
+            in_memory_fallback_enabled=True,
+            swallow_errors=True,
+        )
+        logger.info("Rate limiter: Redis storage (%s), default=60/min, fallback em memória", storage_uri)
+        return limiter
+    except Exception:
+        logger.warning("Rate limiter: in-memory storage (Redis inválido), default=60/min")
+        return Limiter(key_func=get_remote_address, default_limits=["60/minute"])
+
+
+limiter = _criar_limiter(settings.REDIS_URL)
 
 app = FastAPI(
     title="Nexa API",

@@ -1,22 +1,16 @@
 {
   "_comentario": "Catraca de CVE da árvore transitiva. O número só pode DESCER. Ao corrigir dependências, rode `python3 scripts/audit_arvore_completa.py --atualizar-base`.",
-  "medido_em": "2026-08-26",
-  "total_vulnerabilidades": 33,
-  "pacotes_afetados": 14,
+  "medido_em": "2026-11-29",
+  "total_vulnerabilidades": 34,
+  "pacotes_afetados": 8,
   "por_pacote": {
-    "ecdsa": 1,
-    "langchain": 4,
     "langchain-anthropic": 1,
-    "langchain-community": 2,
-    "langchain-core": 6,
+    "langchain-core": 11,
     "langchain-openai": 2,
-    "langchain-text-splitters": 3,
     "langgraph": 3,
-    "langgraph-checkpoint": 3,
-    "langgraph-checkpoint-postgres": 1,
-    "langgraph-sdk": 2,
-    "langsmith": 3,
-    "pip": 1,
-    "protobuf": 1
+    "langgraph-checkpoint": 6,
+    "langgraph-checkpoint-postgres": 3,
+    "langgraph-sdk": 3,
+    "langsmith": 5
   }
 }

@@ -10,7 +10,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.139-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Tests](https://img.shields.io/badge/Testes-3.755%20passando-success?style=flat-square)
+![Tests](https://img.shields.io/badge/Testes-3.739%20passando-success?style=flat-square)
 ![License](https://img.shields.io/badge/Licen%C3%A7a-Propriet%C3%A1ria-red?style=flat-square)
 
 [Como Construímos Valor](#-como-a-hive-constrói-valor) •
@@ -546,13 +546,12 @@ usuário** é de ~R$ 3.000.
 | **IA** | Agente ReAct com 31 ferramentas, conversas por sessão, memória com fallback Redis → Postgres, perfil comportamental (8 clusters), life events |
 | **App web oficial** | `frontend-react` com o redesenho HIVE, lint zerado, 50 testes unitários, 13 testes e2e e job no CI; todas as telas ligadas à API real (cadastro com aceite dos termos, chat por conversas, feed, organização, cartões, perfil com LGPD, conexões, estratégias, metas, defesa, direitos, impostos, wrapped, planos, widget), recuperação de senha e verificação de e-mail, renovação de sessão automática |
 | **App nativo** | Android e iOS com Capacitor 8 embrulhando o **mesmo** `frontend-react` (design idêntico): widget de tela inicial com a margem do dia (Android: AppWidget + WorkManager; iOS: WidgetKit) usando credencial de escopo restrito, nunca o JWT; push FCM HTTP v1 com visibilidade privada na tela de bloqueio; links externos no navegador do sistema; sem venda dentro do app (regras das lojas) — ver [APP_NATIVO.md](docs/APP_NATIVO.md) |
-| **Plataforma** | Auth JWT + refresh rotativo, IDOR hardening, LGPD export/erase, rate limiting, audit log, 3.755 testes de backend passando (79% de cobertura), testes de contrato front↔back |
+| **Plataforma** | Auth JWT + refresh rotativo, IDOR hardening, LGPD export/erase, rate limiting, audit log, 3.739 testes de backend passando (79% de cobertura), testes de contrato front↔back |
 
 ### 🚧 Falta (em ordem de prioridade de negócio)
 
 | Item | O que é | Por que importa | Dependência |
 |:---|:---|:---|:---|
-| **CI verde de novo** | O `requirements.txt` não resolve num ambiente limpo e o CI falha na instalação desde agosto (ver [Problemas Conhecidos](#️-problemas-conhecidos)) | Sem CI, nenhum push é verificado e o `pip-audit` não roda | Rodada de dependências (langchain 0.2 × numpy 2) |
 | **Ligar a cobrança** | Código pronto para o go-live (setup da conta por script, webhook robusto, confirmação imediata, enforcement fail-safe). Falta executar o [roteiro](docs/STRIPE_GO_LIVE.md): rodar `scripts/stripe_setup.py`, preencher as variáveis, assinar em modo teste e ligar `BILLING_ENFORCEMENT_ENABLED` | Último passo entre o código e a receita | Conta Stripe ativada |
 | **Decisões de produto no app** | Botão "Continuar com Google" sem backend, CPF pedido e não enviado, passo 2 do cadastro dizendo que o Open Banking está "em construção", Feed sem os cards do motor de notificações — ver [frontend-react/README.md](frontend-react/README.md#pendências-conhecidas) | Promessa visível que o produto não cumpre | Design (Beatriz) |
 | **Validação jurídica (D5)** | Revisão por advogado dos templates de petição JEC e cartas | Código pronto; lançar sem revisão gera risco de responsabilidade por orientação incorreta | Advogado parceiro |
@@ -957,22 +956,11 @@ codigos-nexa/
 | Redis | 5+ (opcional em dev; sem ele o rate limit e a memória do agente caem para fallbacks) |
 | Node.js | 20+ (desenvolvido com 22) |
 
-> ⚠️ **Instalação do backend num ambiente limpo.** O `backend/requirements.txt`
-> não resolve por inteiro: `langchain==0.2.16` exige `numpy<2` e `SALib==1.5.2`
-> exige `numpy>=2` (está anotado no próprio arquivo). Um `pip install -r` direto
-> termina em `ResolutionImpossible` — é por isso que o CI e o `docker compose`
-> falham na instalação. Até a rodada de dependências, instale em dois passos:
->
-> ```bash
-> cd backend
-> grep -viE '^SALib==' requirements.txt > /tmp/req-sem-salib.txt
-> pip install -r /tmp/req-sem-salib.txt          # tudo menos o SALib
-> pip install SALib==1.5.2 numpy==2.4.6           # o pip avisa do langchain e segue
-> ```
->
-> Testado numa venv limpa com Python 3.12: instala, a API sobe e os testes de
-> contrato passam. É o mesmo estado dos ambientes de desenvolvimento atuais
-> (numpy 2.4.6 com langchain 0.2), sobre o qual a suíte inteira passa.
+> **Instalação do backend:** `pip install -r requirements.txt` resolve num
+> ambiente limpo (o conflito de numpy, que travava o CI e o `docker compose` de
+> agosto a novembro de 2026, saiu na rodada de dependências de 29/11). Para
+> rodar os testes, instale o `requirements-dev.txt`, que inclui o anterior e
+> acrescenta o que só a suíte usa (pytest-asyncio, asgi-lifespan, streamlit).
 
 ### Opção A — Manual (recomendada para desenvolvimento)
 
@@ -981,7 +969,7 @@ codigos-nexa/
 ```bash
 cd backend
 python3.12 -m venv .venv && source .venv/bin/activate
-# instalar as dependências conforme o aviso acima
+pip install -r requirements-dev.txt     # ou só requirements.txt, sem os testes
 
 # O config lê backend/.env. Se o seu .env fica na raiz do repositório,
 # exporte-o antes de cada comando:
@@ -1134,7 +1122,7 @@ O DuckDB (`backend/finance.duckdb`, ou `DUCKDB_PATH`) guarda o histórico analí
 
 ### Backend
 
-**3.755 passando · 0 falhas · 158 pulados** (rodada completa de 22/11/2026; cobertura de 79% medida em 21/10/2026). A suíte é mantida 100% verde como política do projeto.
+**3.739 passando · 0 falhas · 178 pulados** (rodada completa de 29/11/2026 no mesmo ambiente do CI: Postgres 16 criado só pelas migrações, sem Redis e sem banco local, instalação limpa do `requirements-dev.txt`; cobertura de 79% medida em 21/10/2026). A suíte é mantida 100% verde como política do projeto.
 
 | Lote | Testes | O que cobre |
 |:---|---:|:---|
@@ -1275,8 +1263,6 @@ Verificados em outubro/2026 (dependências do frontend em novembro/2026):
 
 | Problema | Impacto | Contorno |
 |:---|:---|:---|
-| `backend/requirements.txt` não resolve (`langchain 0.2.16` × `SALib 1.5.2` por causa do numpy) | CI falha na instalação desde agosto; `docker compose up --build` não sobe a API | Instalação em dois passos ([Início Rápido](#-início-rápido)); correção real = atualizar o langchain ou trocar o SALib |
-| Job "Docker Build" do CI roda `docker build ./backend`, mas não existe `backend/Dockerfile` | O job falharia mesmo com as dependências resolvidas | Apontar para o `Dockerfile` da raiz (`docker build -f Dockerfile .`) |
 | `POST /pluggy/cards/manual` aceita limite negativo e qualquer texto em `last4` | Dado ruim pode entrar pela tela de cartão manual | Validar no backend (Pydantic) |
 | Tabelas `community_*` existem no banco sem rotas na API | Schema sem uso | Remover ou implementar |
 | `npm audit` do `frontend-react` ainda aponta avisos **só em ferramentas de desenvolvimento** (vitest 4.1.1, browserslist, brace-expansion, typescript-eslint; nada vai para o bundle — `npm audit --omit=dev` = 0) | Risco restrito à máquina de quem desenvolve | As correções foram publicadas há menos de duas semanas (nov/2026); atualizar quando amadurecerem. O vitest exige o npm 11 (o npm 10 quebra com `edgesOut` ao resolver os peers exatos) |
@@ -1312,7 +1298,7 @@ Verificados em outubro/2026 (dependências do frontend em novembro/2026):
 - [x] Redesenho visual HIVE: login, cadastro, chat por conversas, feed, organização, cartões
 - [x] Telas de conta: recuperação de senha e verificação de e-mail
 - [x] Personas de demonstração com um ano de extrato pelo ETL real
-- [ ] **CI verde** (resolver o conflito de dependências)
+- [x] **CI verde** de novo: dependências resolvem, auditoria sem CVE fora do baseline aceito, build Docker (nov/2026)
 - [x] **Frontend oficial:** `frontend-react` promovido a app oficial, com o design como está (out/2026)
 - [ ] Validação jurídica e lançamento do D5
 - [ ] R4.a relatório trimestral · R5 anti-churn (⚠️ jobs escritos e nunca agendados)
@@ -1357,7 +1343,7 @@ Verificados em outubro/2026 (dependências do frontend em novembro/2026):
 
 ### HIVE
 
-**150 operações de API · 31 ferramentas de IA · 17 tipos de alerta proativo · 3.755 testes passando**
+**150 operações de API · 31 ferramentas de IA · 17 tipos de alerta proativo · 3.739 testes passando**
 
 *Trabalhar para você, não para o banco.*
 

@@ -2,7 +2,8 @@ import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-from jose import jwt, JWTError
+import jwt
+from jwt import PyJWTError
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -103,7 +104,7 @@ def decode_refresh_token(token: str) -> TokenData:
     )
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
+    except PyJWTError:
         raise invalid
 
     if payload.get("type") != "refresh" or not payload.get("sub"):
@@ -233,7 +234,7 @@ async def get_current_user(
         if payload.get("type") == "refresh":
             raise credentials_exception
         token_data = TokenData(user_id=user_id, jti=jti, iat=payload.get("iat"))
-    except JWTError:
+    except PyJWTError:
         raise credentials_exception
 
     # Verificar blacklist Redis (logout/revogação)
@@ -335,5 +336,5 @@ async def get_current_token_data(token: str = Depends(oauth2_scheme)) -> TokenDa
             raise credentials_exception
         token_data = TokenData(user_id=user_id, jti=jti, exp=exp)
         return token_data
-    except JWTError:
+    except PyJWTError:
         raise credentials_exception

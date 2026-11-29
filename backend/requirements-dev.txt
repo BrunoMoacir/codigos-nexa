@@ -1,0 +1,15 @@
+# requirements-dev.txt — o que a suíte de testes precisa além do requirements.txt
+#
+# O CI instala ESTE arquivo; a imagem de produção (Dockerfile) instala só o
+# requirements.txt. Sem ele o pytest parava na coleta: o pyproject.toml liga
+# `asyncio_mode = "auto"` (pytest-asyncio) e os testes da demo importam o
+# streamlit.
+#
+# Para instalar:
+#   pip install -r requirements-dev.txt
+
+-r requirements.txt
+
+pytest-asyncio==1.3.0   # asyncio_mode = "auto" (pyproject.toml)
+asgi-lifespan==2.1.0    # tests/test_e2e_production_ready.py
+streamlit==1.67.0       # tests/demo — a demo Streamlit (1.54 exigia pillow<13 e pandas<3)

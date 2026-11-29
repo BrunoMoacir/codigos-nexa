@@ -29,7 +29,11 @@ build/
 !backend/tests/data/transactions.duckdb
 
 # Data files gerados
-data/
+# `**/data/*` (e não `data/`): excluir o DIRETÓRIO impede reincluir qualquer
+# arquivo dentro dele, e o catálogo curado abaixo é lido em tempo de execução
+# (fallback do Radar). Sem ele no git, CI e deploy ficavam sem o fallback.
+**/data/*
+!backend/data/bank_products.json
 backend/data/*.duckdb
 backend/data/*.csv
 backend/data/*.parquet

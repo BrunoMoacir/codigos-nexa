@@ -65,7 +65,7 @@ def _access_token(cred: dict, transport: httpx.BaseTransport | None = None, forc
         agora = time.time()
         if not forcar and _cache["token"] and float(_cache["expira"]) - 60 > agora:
             return str(_cache["token"])
-        from jose import jwt
+        import jwt
 
         claims = {
             "iss": cred["client_email"],

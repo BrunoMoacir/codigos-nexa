@@ -1,0 +1,186 @@
+{
+  "note": "Taxas expressas em % do CDI. Calcular taxa real: cdi_pct / 100 * cdi_annual. Atualizar periodicamente.",
+  "updated_at": "2026-06-29",
+  "products": [
+    {
+      "bank_name": "Nubank",
+      "product_type": "CDB",
+      "cdi_pct": 100,
+      "min_amount": 1.0,
+      "liquidity": "daily",
+      "liquidity_days": 1,
+      "rating": "AA"
+    },
+    {
+      "bank_name": "Nubank",
+      "product_type": "LCI",
+      "cdi_pct": 91,
+      "min_amount": 5000.0,
+      "liquidity": "12m",
+      "liquidity_days": 360,
+      "rating": "AA"
+    },
+    {
+      "bank_name": "Banco Inter",
+      "product_type": "CDB",
+      "cdi_pct": 100,
+      "min_amount": 100.0,
+      "liquidity": "daily",
+      "liquidity_days": 1,
+      "rating": "A"
+    },
+    {
+      "bank_name": "Banco Inter",
+      "product_type": "CDB",
+      "cdi_pct": 110,
+      "min_amount": 500.0,
+      "liquidity": "12m",
+      "liquidity_days": 360,
+      "rating": "A"
+    },
+    {
+      "bank_name": "XP Investimentos",
+      "product_type": "CDB",
+      "cdi_pct": 100,
+      "min_amount": 1000.0,
+      "liquidity": "daily",
+      "liquidity_days": 1,
+      "rating": "AA"
+    },
+    {
+      "bank_name": "XP Investimentos",
+      "product_type": "LCI",
+      "cdi_pct": 92,
+      "min_amount": 5000.0,
+      "liquidity": "12m",
+      "liquidity_days": 360,
+      "rating": "AA"
+    },
+    {
+      "bank_name": "XP Investimentos",
+      "product_type": "LCA",
+      "cdi_pct": 90,
+      "min_amount": 5000.0,
+      "liquidity": "24m",
+      "liquidity_days": 720,
+      "rating": "AA"
+    },
+    {
+      "bank_name": "BTG Pactual",
+      "product_type": "CDB",
+      "cdi_pct": 104,
+      "min_amount": 1000.0,
+      "liquidity": "6m",
+      "liquidity_days": 180,
+      "rating": "AAA"
+    },
+    {
+      "bank_name": "BTG Pactual",
+      "product_type": "LCI",
+      "cdi_pct": 90,
+      "min_amount": 5000.0,
+      "liquidity": "12m",
+      "liquidity_days": 360,
+      "rating": "AAA"
+    },
+    {
+      "bank_name": "Sofisa Direto",
+      "product_type": "CDB",
+      "cdi_pct": 112,
+      "min_amount": 1.0,
+      "liquidity": "6m",
+      "liquidity_days": 180,
+      "rating": "A"
+    },
+    {
+      "bank_name": "Sofisa Direto",
+      "product_type": "CDB",
+      "cdi_pct": 118,
+      "min_amount": 1.0,
+      "liquidity": "12m",
+      "liquidity_days": 360,
+      "rating": "A"
+    },
+    {
+      "bank_name": "PicPay",
+      "product_type": "CDB",
+      "cdi_pct": 102,
+      "min_amount": 1.0,
+      "liquidity": "daily",
+      "liquidity_days": 1,
+      "rating": "A"
+    },
+    {
+      "bank_name": "PagBank",
+      "product_type": "CDB",
+      "cdi_pct": 103,
+      "min_amount": 1.0,
+      "liquidity": "daily",
+      "liquidity_days": 1,
+      "rating": "A"
+    },
+    {
+      "bank_name": "C6 Bank",
+      "product_type": "CDB",
+      "cdi_pct": 100,
+      "min_amount": 1.0,
+      "liquidity": "daily",
+      "liquidity_days": 1,
+      "rating": "AA"
+    },
+    {
+      "bank_name": "Banco Pan",
+      "product_type": "CDB",
+      "cdi_pct": 106,
+      "min_amount": 100.0,
+      "liquidity": "6m",
+      "liquidity_days": 180,
+      "rating": "A"
+    },
+    {
+      "bank_name": "Sicoob",
+      "product_type": "LCI",
+      "cdi_pct": 88,
+      "min_amount": 1000.0,
+      "liquidity": "12m",
+      "liquidity_days": 360,
+      "rating": "AA"
+    },
+    {
+      "bank_name": "Caixa Econômica",
+      "product_type": "CDB",
+      "cdi_pct": 100,
+      "min_amount": 100.0,
+      "liquidity": "daily",
+      "liquidity_days": 1,
+      "rating": "AAA"
+    },
+    {
+      "bank_name": "Caixa Econômica",
+      "product_type": "LCI",
+      "cdi_pct": 85,
+      "min_amount": 1000.0,
+      "liquidity": "12m",
+      "liquidity_days": 360,
+      "rating": "AAA"
+    },
+    {
+      "bank_name": "Santander",
+      "product_type": "CDB",
+      "cdi_pct": 100,
+      "min_amount": 1.0,
+      "liquidity": "daily",
+      "liquidity_days": 1,
+      "rating": "AAA"
+    },
+    {
+      "bank_name": "Santander",
+      "product_type": "LCI",
+      "cdi_pct": 89,
+      "min_amount": 5000.0,
+      "liquidity": "12m",
+      "liquidity_days": 360,
+      "rating": "AAA"
+    }
+  ]
+}

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -75,7 +76,9 @@ def pg_engine():
     # Migração real do zero — valida a cadeia completa (incl. o merge de
     # heads) em Postgres
     result = subprocess.run(
-        ["python3", "-m", "alembic", "upgrade", "head"],
+        # o mesmo interpretador do pytest: `python3` do PATH pode ser outro
+        # (no macOS, o 3.9 do sistema, sem alembic)
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
         cwd=_BACKEND_DIR,
         env={**os.environ, "DATABASE_URL": _E2E_URL},
         capture_output=True,
