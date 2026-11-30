@@ -188,8 +188,10 @@ export const GoalsPage: React.FC = () => {
       subtitle="Gerencie suas metas e acompanhe seu progresso"
     >
       {/* Header com filtros e botão de criar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <div style={{ display: 'flex', gap: 8 }}>
+      {/* flexWrap: no celular o botão desce para a linha de baixo em vez de
+          vazar da tela (abria rolagem horizontal) */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {(['ACTIVE', 'COMPLETED', 'ABANDONED'] as GoalStatus[]).map((status) => (
             <button
               key={status}
@@ -206,7 +208,7 @@ export const GoalsPage: React.FC = () => {
           ))}
         </div>
 
-        <button onClick={() => setShowCreateModal(true)} style={primaryButtonStyle}>
+        <button onClick={() => setShowCreateModal(true)} style={{ ...primaryButtonStyle, whiteSpace: 'nowrap' }}>
           + Nova Meta
         </button>
       </div>
