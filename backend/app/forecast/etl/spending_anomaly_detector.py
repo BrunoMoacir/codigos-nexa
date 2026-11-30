@@ -162,6 +162,9 @@ class Anomaly:
     # Uma linha curta para o card do feed ("iFood · repetida em 1 dia"); a
     # frase completa continua em `description`.
     resumo: str = ""
+    # Onde foi: o estabelecimento ("Netflix") ou, sem ele, a categoria. É o
+    # nome que a notificação de gasto incomum mostra.
+    rotulo: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -173,6 +176,7 @@ class Anomaly:
             "actual_value": self.actual_value,
             "deviation_factor": self.deviation_factor,
             "resumo": self.resumo,
+            "rotulo": self.rotulo,
         }
 
 
@@ -365,6 +369,7 @@ class SpendingAnomalyDetector:
                 actual_value=round(amount, 2),
                 deviation_factor=factor,
                 resumo=f"{cat} · {numero(factor, 1)}× sua média",
+                rotulo=nome_do_estabelecimento(row["description"]) if row.get("description") else cat,
             ))
         return anomalies
 
@@ -445,6 +450,7 @@ class SpendingAnomalyDetector:
                 actual_value=round(amount, 2),
                 deviation_factor=0.0,
                 resumo=f"{nome_do_estabelecimento(raw_desc)} · primeira compra aqui",
+                rotulo=nome_do_estabelecimento(raw_desc),
             ))
         return anomalies
 
@@ -514,6 +520,7 @@ class SpendingAnomalyDetector:
                 actual_value=float(daily),
                 deviation_factor=factor,
                 resumo=f"{daily} compras em {cat} no mesmo dia",
+                rotulo=cat,
             ))
         return anomalies
 
@@ -590,6 +597,7 @@ class SpendingAnomalyDetector:
                         actual_value=round(amount, 2),
                         deviation_factor=1.0,
                         resumo=f"{nome_do_estabelecimento(raw_desc)} · repetida {_intervalo(days_apart)}",
+                        rotulo=nome_do_estabelecimento(raw_desc),
                     ))
                     break  # reportar uma vez por transação
 
