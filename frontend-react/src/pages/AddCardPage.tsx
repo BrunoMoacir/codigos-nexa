@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { nexaApi } from '../api/nexa';
+import { CartaoVisual } from '../components/cartao/CartaoVisual';
 
 const BRANDS = ['Visa', 'Mastercard', 'Elo', 'American Express', 'Hipercard'];
 const LEVELS = ['Standard', 'Gold', 'Platinum', 'Black', 'Infinite'];
@@ -53,19 +54,8 @@ const css = `
   .ac-title { font-size: 1.3rem; font-weight: 800; color: #F3EFEA; letter-spacing: -0.025em; margin-bottom: 6px; }
   .ac-sub   { font-size: 0.82rem; color: rgba(243,239,234,0.4); line-height: 1.5; margin-bottom: 22px; }
 
-  .ac-preview {
-    aspect-ratio: 1.586 / 1;
-    max-width: 220px;
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 22px;
-    background: linear-gradient(135deg, #45484D 0%, #2A2C30 45%, #17181B 100%);
-    display: flex; flex-direction: column; justify-content: space-between;
-    box-shadow: 0 10px 24px rgba(0,0,0,0.4);
-  }
-  .ac-preview-bank { font-size: 0.72rem; font-weight: 800; color: #F3EFEA; }
-  .ac-preview-num  { font-size: 0.78rem; font-weight: 500; letter-spacing: 0.08em; color: rgba(243,239,234,0.85); font-variant-numeric: tabular-nums; }
-  .ac-preview-brand{ font-size: 0.68rem; font-weight: 800; font-style: italic; color: rgba(243,239,234,0.7); align-self: flex-end; }
+  /* a pré-visualização é o mesmo CartaoVisual de Organização, menor */
+  .ac-preview { max-width: 260px; margin-bottom: 22px; }
 
   .ac-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
   .ac-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -119,6 +109,12 @@ export const AddCardPage: React.FC = () => {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // a pré-visualização assume o visual do cartão real enquanto a pessoa preenche
+  const brlPreview = (v: string) => Number(v) > 0
+    ? Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : null;
+  const rodapePreview = brlPreview(availableLimit) ? `Disponível ${brlPreview(availableLimit)}`
+    : brlPreview(creditLimit) ? `Limite ${brlPreview(creditLimit)}` : '';
+
   const handleSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!bankName.trim()) { setError('Informe o nome do banco'); return; }
@@ -153,9 +149,8 @@ export const AddCardPage: React.FC = () => {
         <p className="ac-sub">Seu banco ainda não conecta via Open Finance? Cadastre o cartão na mão pra acompanhar limite e fatura por aqui.</p>
 
         <div className="ac-preview">
-          <span className="ac-preview-bank">{bankName || 'Banco'}</span>
-          <span className="ac-preview-num">•••• •••• •••• {last4 || '····'}</span>
-          <span className="ac-preview-brand">{brand.toUpperCase()}</span>
+          <CartaoVisual bank_name={bankName || 'Banco'} level={level} brand={brand}
+            last4={last4} rodape={rodapePreview} />
         </div>
 
         <form onSubmit={handleSubmit}>

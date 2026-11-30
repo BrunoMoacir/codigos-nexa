@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
@@ -55,51 +56,59 @@ const css = `
   /* Grid de cards */
   .fp-grid { display: flex; flex-direction: column; gap: 10px; }
 
+  /* Card de alerta/oportunidade — simples: ícone numa bolha colorida, título,
+     uma linha de contexto, valor em destaque e um selo. Toque abre o detalhe. */
   .fp-card {
-    display: flex; align-items: center; gap: 16px;
+    display: flex; align-items: center; gap: 14px;
     background: #100E0B;
     border: 1px solid rgba(243,239,234,0.07);
-    border-left: 3px solid transparent;
-    border-radius: 12px;
-    padding: 16px 20px;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    cursor: default;
+    border-radius: 14px;
+    padding: 14px 16px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    cursor: default; text-align: left; width: 100%; font-family: inherit; color: inherit;
   }
-  .fp-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+  .fp-card.expansivel { cursor: pointer; }
+  .fp-card:hover { transform: translateY(-1px); border-color: rgba(243,239,234,0.13); box-shadow: 0 10px 24px rgba(0,0,0,0.32); }
+  .fp-card:focus-visible { outline: 2px solid rgba(212,168,32,0.6); outline-offset: 2px; }
+  .fp-card.aberto { background: #13110D; border-color: rgba(243,239,234,0.12); }
+
+  .fp-card-icon {
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; border-radius: 12px; align-self: flex-start;
   }
-  .fp-card.alert { border-left-color: #F07A64; }
-  .fp-card.warn  { border-left-color: #ECB040; }
-  .fp-card.good  { border-left-color: #2EC8A4; }
-  .fp-card.gold  { border-left-color: #D4A820; }
-  .fp-card.info  { border-left-color: #60B0F2; }
+  .fp-card.alert .fp-card-icon { color: #F07A64; background: rgba(240,122,100,0.12); }
+  .fp-card.warn  .fp-card-icon { color: #ECB040; background: rgba(236,176,64,0.12); }
+  .fp-card.good  .fp-card-icon { color: #2EC8A4; background: rgba(46,200,164,0.12); }
+  .fp-card.gold  .fp-card-icon { color: #D4A820; background: rgba(212,168,32,0.12); }
+  .fp-card.info  .fp-card-icon { color: #60B0F2; background: rgba(96,176,242,0.12); }
 
-  .fp-card-icon { flex-shrink: 0; display: flex; }
-  .fp-card.alert .fp-card-icon { color: #F07A64; }
-  .fp-card.warn  .fp-card-icon { color: #ECB040; }
-  .fp-card.good  .fp-card-icon { color: #2EC8A4; }
-  .fp-card.gold  .fp-card-icon { color: #D4A820; }
-  .fp-card.info  .fp-card-icon { color: #60B0F2; }
+  .fp-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  /* até 2 linhas antes de cortar: no celular o valor e o selo ocupam a direita */
+  .fp-card-title, .fp-card-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .fp-card-title { font-size: 0.9rem; font-weight: 700; color: #F3EFEA; line-height: 1.3; }
+  .fp-card-desc  { font-size: 0.76rem; color: rgba(243,239,234,0.52); line-height: 1.4; }
+  .fp-card-detalhe {
+    font-size: 0.76rem; line-height: 1.55; color: rgba(243,239,234,0.66);
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(243,239,234,0.07);
+  }
 
-  .fp-card-body { flex: 1; min-width: 0; }
-  .fp-card-title { font-size: 0.9rem; font-weight: 700; color: #F3EFEA; margin-bottom: 3px; }
-  .fp-card-desc  { font-size: 0.74rem; color: rgba(243,239,234,0.32); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  .fp-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
-  .fp-card-amount { font-size: 0.98rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .fp-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; align-self: flex-start; }
+  .fp-card-amount { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .fp-card.alert .fp-card-amount { color: #F07A64; }
   .fp-card.warn  .fp-card-amount { color: #ECB040; }
   .fp-card.good  .fp-card-amount { color: #2EC8A4; }
   .fp-card.gold  .fp-card-amount { color: #D4A820; }
   .fp-card.info  .fp-card-amount { color: #60B0F2; }
 
-  .fp-chip { display: inline-block; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.05em; white-space: nowrap; }
-  .fp-card.alert .fp-chip { color: #F07A64; }
-  .fp-card.warn  .fp-chip { color: #ECB040; }
-  .fp-card.good  .fp-chip { color: #2EC8A4; }
-  .fp-card.gold  .fp-chip { color: #D4A820; }
-  .fp-card.info  .fp-chip { color: #60B0F2; }
+  .fp-chip {
+    display: inline-block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.06em; white-space: nowrap;
+    padding: 3px 8px; border-radius: 999px;
+  }
+  .fp-card.alert .fp-chip { color: #F07A64; background: rgba(240,122,100,0.12); }
+  .fp-card.warn  .fp-chip { color: #ECB040; background: rgba(236,176,64,0.12); }
+  .fp-card.good  .fp-chip { color: #2EC8A4; background: rgba(46,200,164,0.12); }
+  .fp-card.gold  .fp-chip { color: #D4A820; background: rgba(212,168,32,0.12); }
+  .fp-card.info  .fp-chip { color: #60B0F2; background: rgba(96,176,242,0.12); }
 
   .fp-section-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(243,239,234,0.4); margin: 4px 0 2px; }
 
@@ -141,7 +150,13 @@ const css = `
 
 type CardType = 'alert' | 'warn' | 'good' | 'gold' | 'info';
 
-interface FeedCard { type: CardType; title: string; desc: string; amount: string; tag: string; }
+interface FeedCard {
+  type: CardType; title: string; desc: string; amount: string; tag: string;
+  /** frase completa, mostrada ao tocar no card */
+  detalhe?: string;
+  /** o valor entra no "Identificado este mês"? Anomalia de gasto não é tarifa perdida */
+  contaNoTotal?: boolean;
+}
 
 const DEMO_ALERTS: FeedCard[] = [
   { type: 'alert', title: 'Tarifa de manutenção cobrada',      desc: 'Nubank · Conta corrente · ago/25',      amount: '−R$ 35,00',   tag: 'RECORRENTE' },
@@ -162,7 +177,18 @@ function mapAlert(a: any): FeedCard {
   // alerta (NEGATIVE_BALANCE…) e fazia todo alerta cair em "Oportunidades".
   const nivel = String(a.level || '').toUpperCase();
   const type: CardType = nivel === 'CRITICAL' ? 'alert' : nivel === 'WARNING' ? 'warn' : 'info';
-  return { type, title: a.title || a.message, desc: a.message || '', amount: '', tag: '' };
+  // A API manda o valor, uma linha de contexto e um selo; a frase completa
+  // (`message`) fica para o detalhe. Sem os campos (API antiga), cai na frase.
+  const contexto = typeof a.context === 'string' ? a.context : '';
+  return {
+    type,
+    title: a.title || a.message,
+    desc: contexto || a.message || '',
+    amount: typeof a.amount === 'number' ? fmtBRL(a.amount) : '',
+    tag: typeof a.tag === 'string' ? a.tag : '',
+    detalhe: contexto && a.message ? a.message : undefined,
+    contaNoTotal: false,
+  };
 }
 
 function parseAmount(s: string): number {
@@ -215,6 +241,37 @@ function TypeIcon({ type }: { type: CardType }) {
   }
 }
 
+function FeedCardView({ card }: { card: FeedCard }) {
+  const [aberto, setAberto] = useState(false);
+  const expansivel = !!card.detalhe;
+  const conteudo = (
+    <>
+      <div className="fp-card-icon"><TypeIcon type={card.type} /></div>
+      <div className="fp-card-body">
+        <div className="fp-card-title">{card.title}</div>
+        {card.desc && <div className="fp-card-desc">{card.desc}</div>}
+        {aberto && card.detalhe && <div className="fp-card-detalhe">{card.detalhe}</div>}
+      </div>
+      {(card.amount || card.tag) && (
+        <div className="fp-card-right">
+          {card.amount && <div className="fp-card-amount">{card.amount}</div>}
+          {card.tag    && <span className="fp-chip">{card.tag}</span>}
+        </div>
+      )}
+    </>
+  );
+  if (!expansivel) return <div className={`fp-card ${card.type}`}>{conteudo}</div>;
+  const alternar = () => setAberto(v => !v);
+  return (
+    <div role="button" tabIndex={0} aria-expanded={aberto}
+      className={`fp-card expansivel ${card.type}${aberto ? ' aberto' : ''}`}
+      onClick={alternar}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } }}>
+      {conteudo}
+    </div>
+  );
+}
+
 export const FeedPage: React.FC = () => {
   const navigate = useNavigate();
   const userId = localStorage.getItem('user_id') || '';
@@ -236,8 +293,9 @@ export const FeedPage: React.FC = () => {
   const alerts = hasReal ? realAlerts.filter(c => c.type === 'alert' || c.type === 'warn') : showDemo ? DEMO_ALERTS : [];
   const opps   = hasReal ? realAlerts.filter(c => c.type === 'good' || c.type === 'gold' || c.type === 'info') : showDemo ? DEMO_OPP : [];
 
-  const alertsTotal = alerts.reduce((s, a) => s + parseAmount(a.amount), 0);
-  const oppsTotal   = opps.reduce((s, a) => s + parseAmount(a.amount), 0);
+  const noTotal = (c: FeedCard) => c.contaNoTotal !== false;
+  const alertsTotal = alerts.filter(noTotal).reduce((s, a) => s + parseAmount(a.amount), 0);
+  const oppsTotal   = opps.filter(noTotal).reduce((s, a) => s + parseAmount(a.amount), 0);
   const barMax = Math.max(alertsTotal, oppsTotal, 1);
 
   return (
@@ -312,19 +370,7 @@ export const FeedPage: React.FC = () => {
                 <div className="fp-section-label">Alertas</div>
                 <div className="fp-grid">
                   {alerts.map((o, i) => (
-                    <div key={i} className={`fp-card ${o.type}`}>
-                      <div className="fp-card-icon"><TypeIcon type={o.type} /></div>
-                      <div className="fp-card-body">
-                        <div className="fp-card-title">{o.title}</div>
-                        {o.desc && <div className="fp-card-desc">{o.desc}</div>}
-                      </div>
-                      {(o.amount || o.tag) && (
-                        <div className="fp-card-right">
-                          {o.amount && <div className="fp-card-amount">{o.amount}</div>}
-                          {o.tag    && <span className="fp-chip">{o.tag}</span>}
-                        </div>
-                      )}
-                    </div>
+                    <FeedCardView key={i} card={o} />
                   ))}
                 </div>
               </div>
@@ -335,19 +381,7 @@ export const FeedPage: React.FC = () => {
                 <div className="fp-section-label">Oportunidades</div>
                 <div className="fp-grid">
                   {opps.map((o, i) => (
-                    <div key={i} className={`fp-card ${o.type}`}>
-                      <div className="fp-card-icon"><TypeIcon type={o.type} /></div>
-                      <div className="fp-card-body">
-                        <div className="fp-card-title">{o.title}</div>
-                        {o.desc && <div className="fp-card-desc">{o.desc}</div>}
-                      </div>
-                      {(o.amount || o.tag) && (
-                        <div className="fp-card-right">
-                          {o.amount && <div className="fp-card-amount">{o.amount}</div>}
-                          {o.tag    && <span className="fp-chip">{o.tag}</span>}
-                        </div>
-                      )}
-                    </div>
+                    <FeedCardView key={i} card={o} />
                   ))}
                 </div>
               </div>

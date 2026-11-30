@@ -197,18 +197,27 @@ def fetch_all_transactions(pluggy, account_id: str, date_from: Optional[str] = N
     )
 
 
-def _resolve_institution(pluggy: PluggyClient, item_id: str) -> str:
+def _buscar_item(pluggy: PluggyClient, item_id: str) -> Optional[dict]:
+    """GET /items/{id} sem nunca levantar — None se a Pluggy falhar."""
+    try:
+        item = pluggy.get_item(item_id)
+    except Exception as e:
+        logger.warning("[PluggySync] Não resolveu o conector do item %s: %s", item_id, e)
+        return None
+    return item if isinstance(item, dict) else None
+
+
+def _resolve_institution(pluggy: PluggyClient, item_id: str, item: Optional[dict] = None) -> str:
     """
-    Slug do banco do item, via GET /items/{id}.
+    Slug do banco do item, via GET /items/{id} (ou do `item` já buscado).
 
     Nunca levanta: se a consulta falhar, o sync segue com "unknown" e a
     DefaultStrategy — perder o tratamento por banco é ruim, perder o sync
     inteiro é pior.
     """
-    try:
-        item = pluggy.get_item(item_id)
-    except Exception as e:
-        logger.warning("[PluggySync] Não resolveu o conector do item %s: %s", item_id, e)
+    if item is None:
+        item = _buscar_item(pluggy, item_id)
+    if item is None:
         return DESCONHECIDO
 
     nome, connector_id = extract_connector(item)
@@ -269,7 +278,11 @@ def sync_item_transactions(
     # Banco do item: é GET /items/{id} que traz o `connector` (o objeto
     # Account não traz). Sem isso o institution_id caía sempre em "unknown" e
     # a BankStrategy do banco nunca rodava em produção.
-    institution_padrao = _resolve_institution(pluggy, item_id)
+    # Uma chamada só: o mesmo item dá o slug do banco (BankStrategy) e o
+    # conector (nome e cor) que os cartões gravam.
+    item = _buscar_item(pluggy, item_id)
+    institution_padrao = _resolve_institution(pluggy, item_id, item=item)
+    conector = (item or {}).get("connector") if isinstance((item or {}).get("connector"), dict) else None
 
     # Snapshot de saldo real por conta (poupança, corrente, ...) — base da
     # personalização do OPP. Falha silenciosamente; nunca derruba o sync.
@@ -280,7 +293,7 @@ def sync_item_transactions(
     # creditData do Pluggy era buscado e descartado; agora alimenta a seção
     # "Cartões" do app. Mesmo padrão: falha silenciosamente.
     from app.core.db.cards import save_credit_cards
-    save_credit_cards(str(user_id), item_id, accounts)
+    save_credit_cards(str(user_id), item_id, accounts, conector=conector)
 
     total_accounts = 0
     total_received = 0

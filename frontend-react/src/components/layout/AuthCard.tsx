@@ -17,7 +17,9 @@ const css = `
   }
   .ac-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; text-decoration: none; }
   .ac-logo span { font-weight: 900; letter-spacing: 0.12em; color: #D4A820; }
-  .ac-title { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; }
+  /* cor explícita: a regra global h1..h6 { color: var(--text-primary) } usa o
+     tema claro fora do AppShell e deixava o título escuro sobre o card escuro */
+  .ac-title { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; color: #F3EFEA; }
   .ac-sub { font-size: 0.82rem; color: rgba(243,239,234,0.5); margin: 0 0 20px; line-height: 1.5; }
   .ac-label { display: block; font-size: 0.72rem; color: rgba(243,239,234,0.55); margin: 0 0 6px; }
   .ac-input {

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { nexaApi } from '../api/nexa';
 import { isDemoMode } from '../utils/demoMode';
+import { CartaoVisual } from '../components/cartao/CartaoVisual';
 import type { Transaction, Goal, CreditCard } from '../api/types';
 
 // ─── Gráfico de área — linha + gradiente, a versão original ──────────────────
@@ -81,29 +82,13 @@ function EmptyPanel({ icon, title, sub }: { icon: string; title: string; sub: st
 }
 
 // ─── Cartão de crédito visual ─────────────────────────────────────────────────
-function CardVisual({ card }: { card: { bank_name?: string | null; brand?: string | null; level?: string | null; last4?: string | null; credit_limit?: number | null; available_credit_limit?: number | null } }) {
+function CardVisual({ card }: { card: { bank_name?: string | null; brand?: string | null; level?: string | null; last4?: string | null; credit_limit?: number | null; available_credit_limit?: number | null; marketing_name?: string | null; primary_color?: string | null } }) {
+  // Cartão no visual do emissor real (estilizado): cor, linha, chip, bandeira — ver CartaoVisual
   return (
-    <div className="op-card-visual">
-      <div className="op-card-visual-top">
-        <div className="op-card-visual-bankblock">
-          <span className="op-card-visual-bank">{card.bank_name || 'Cartão'}</span>
-          <span className="op-card-visual-issuer">{(card.level || 'CRÉDITO').toUpperCase()}</span>
-        </div>
-        <div className="op-card-visual-nfc">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M8.5 8.5a5 5 0 0 1 7 0M6 6a9 9 0 0 1 12 0M11 11a1.5 1.5 0 0 1 2 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
-          </svg>
-        </div>
-      </div>
-
-      <div className="op-card-visual-chip" />
-
-      <div className="op-card-visual-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; {card.last4 || '····'}</div>
-
-      <div className="op-card-visual-bottom">
-        <span className="op-card-visual-avail">Disponível {fmtBRL(card.available_credit_limit ?? 0)}</span>
-        <span className="op-card-visual-brand">{(card.brand || 'Cartão').toUpperCase()}</span>
-      </div>
+    <div className="op-card-slot">
+      <CartaoVisual bank_name={card.bank_name} level={card.level} brand={card.brand} last4={card.last4}
+        nome={card.marketing_name} cor={card.primary_color}
+        rodape={`Disponível ${fmtBRL(card.available_credit_limit ?? 0)}`} />
     </div>
   );
 }
@@ -158,8 +143,10 @@ const css = `
   .op-week-arrow:disabled { opacity: 0.25; cursor: default; }
 
   /* Row */
-  .op-row { display: grid; grid-template-columns: 1fr 340px; gap: 14px; align-items: start; }
-  .op-row.full { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr): com 1fr a coluna crescia até a largura mínima da fileira de
+     cartões e a página ganhava rolagem horizontal; assim a fileira rola por dentro */
+  .op-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+  .op-row.full { grid-template-columns: minmax(0, 1fr); }
 
   /* Panels */
   .op-panel {
@@ -231,57 +218,12 @@ const css = `
   /* Cartões — layout copiado 1:1 da referência (Loftbank): nome+selo em cima
      à esquerda, ícone contactless em cima à direita, número grande no meio,
      disponível + bandeira embaixo. */
-  .op-cards-row { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 4px; }
-  .op-card-visual {
-    min-width: 300px; flex: 1;
-    max-width: 360px;
-    aspect-ratio: 1.586 / 1;
-    border-radius: 18px;
-    padding: 22px 24px;
-    background:
-      radial-gradient(120% 140% at 15% 0%, rgba(255,255,255,0.07), transparent 55%),
-      linear-gradient(135deg, #45484D 0%, #2A2C30 45%, #17181B 100%);
-    position: relative;
-    overflow: hidden;
-    display: flex; flex-direction: column;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.25), 0 20px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.06);
-  }
-  .op-card-visual::after {
-    content: '';
-    position: absolute; inset: 0;
-    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.05) 48%, transparent 60%);
-    pointer-events: none;
-  }
-  .op-card-visual-top { display: flex; justify-content: space-between; align-items: flex-start; position: relative; z-index: 1; }
-  .op-card-visual-bankblock { display: flex; flex-direction: column; gap: 3px; }
-  .op-card-visual-bank { font-size: 1rem; font-weight: 800; color: #F3EFEA; letter-spacing: -0.01em; }
-  .op-card-visual-issuer { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.1em; color: rgba(243,239,234,0.42); }
-  .op-card-visual-nfc {
-    width: 24px; height: 24px;
-    display: flex; align-items: center; justify-content: center;
-    color: rgba(243,239,234,0.65);
-    flex-shrink: 0;
-  }
-  .op-card-visual-chip {
-    width: 34px; height: 25px; border-radius: 5px; margin: 18px 0 14px;
-    background: linear-gradient(155deg, #E8D9A8 0%, #C9AE6F 45%, #B08F4E 100%);
-    position: relative; z-index: 1;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15);
-  }
-  .op-card-visual-chip::before, .op-card-visual-chip::after {
-    content: ''; position: absolute; background: rgba(0,0,0,0.18);
-  }
-  .op-card-visual-chip::before { left: 0; right: 0; top: 50%; height: 1px; transform: translateY(-50%); }
-  .op-card-visual-chip::after { top: 0; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%); }
-  .op-card-visual-number {
-    font-size: 1.2rem; font-weight: 500; letter-spacing: 0.1em;
-    color: #F3EFEA; font-variant-numeric: tabular-nums;
-    position: relative; z-index: 1;
-  }
-  .op-card-visual-bottom { display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 1; margin-top: auto; }
-  .op-card-visual-avail { font-size: 0.68rem; font-weight: 500; color: rgba(243,239,234,0.5); }
-  .op-card-visual-brand { font-size: 0.98rem; font-weight: 800; font-style: italic; letter-spacing: 0.02em; color: #F3EFEA; }
+  /* width: 0 + min-width: 100% — a fileira ocupa a largura do painel, mas a
+     largura mínima dela (os cartões lado a lado) não sobe pela cadeia de
+     contêineres: com 3+ cartões a PÁGINA ganhava rolagem horizontal; agora só
+     a fileira rola, por dentro. */
+  .op-cards-row { display: flex; gap: 16px; overflow-x: auto; padding: 2px 2px 10px; width: 0; min-width: 100%; }
+  .op-card-slot { min-width: 300px; flex: 1; max-width: 360px; }
 
   .op-card-add {
     min-width: 200px; flex: 0 0 auto;
@@ -315,7 +257,7 @@ const css = `
   @keyframes op-pulse { 0%,100%{opacity:0.35} 50%{opacity:0.7} }
 
   @media (max-width: 1024px) {
-    .op-row  { grid-template-columns: 1fr; }
+    .op-row  { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 600px) {
     .op { padding: 16px 14px 32px; }
@@ -506,7 +448,7 @@ export const OrganizarPage: React.FC = () => {
   const weekEnd = weekIdx * 7 + currentWeekDays.length;
 
   const displayGoals = hasRealGoals ? goals : (!hasRealGoals && demo ? DEMO_GOALS : []);
-  const displayCards: { bank_name?: string | null; brand?: string | null; level?: string | null; last4?: string | null; credit_limit?: number | null; available_credit_limit?: number | null }[] =
+  const displayCards: { bank_name?: string | null; brand?: string | null; level?: string | null; last4?: string | null; credit_limit?: number | null; available_credit_limit?: number | null; marketing_name?: string | null; primary_color?: string | null }[] =
     hasRealCards ? realCards : (!hasRealCards && demo ? DEMO_CARDS : []);
 
   // "Resumo do mês" = o mês clicado no gráfico, ou o mais recente do extrato

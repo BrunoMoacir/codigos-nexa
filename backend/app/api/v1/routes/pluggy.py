@@ -55,6 +55,8 @@ class CardResponse(BaseModel):
     available_credit_limit: Optional[float] = None
     balance_close_date: Optional[str] = None
     balance_due_date: Optional[str] = None
+    marketing_name: Optional[str] = None   # nome comercial do produto (Pluggy marketingName)
+    primary_color: Optional[str] = None    # cor do banco, sempre "#RRGGBB" validado
     currency: str = "BRL"
     captured_at: str
 
@@ -595,6 +597,8 @@ def list_user_cards(current_user_str: str = Depends(get_current_user)):
             available_credit_limit=c.available_credit_limit,
             balance_close_date=c.balance_close_date,
             balance_due_date=c.balance_due_date,
+            marketing_name=c.marketing_name,
+            primary_color=c.primary_color,
             currency=c.currency,
             captured_at=str(c.captured_at),
         )

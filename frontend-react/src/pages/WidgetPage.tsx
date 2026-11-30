@@ -102,8 +102,11 @@ export const WidgetPage: React.FC = () => {
         justifyContent: 'center',
         gap: 18,
         padding: 24,
-        background: 'var(--bg-base, #0f172a)',
-        color: 'var(--text-primary, #f8fafc)',
+        // Cores fixas: fora do AppShell o --text-primary é o do tema CLARO
+        // (quase preto) e o --bg-base não existe — o texto saía escuro sobre o
+        // fundo escuro. Os valores são os que a página já usava de reserva.
+        background: '#0f172a',
+        color: '#f8fafc',
         fontFamily: 'inherit',
         textAlign: 'center',
       }}

@@ -100,6 +100,38 @@ Severity = Literal["INFO", "WARNING", "ALERT"]
 # DATACLASS DE RESULTADO
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+# Prefixos de intermediador de pagamento: em "PG *NETFLIX" o estabelecimento
+# vem DEPOIS do asterisco; em "IFOOD *PEDIDO", antes.
+_INTERMEDIADORES = {
+    "pg", "pag", "pags", "pagseguro", "mp", "mercadopago", "mercado pago", "ifd", "sumup",
+    "stone", "ebanx", "picpay", "paypal", "pagarme", "cielo", "getnet", "dl", "ec", "htm", "hotmart",
+}
+
+
+def nome_do_estabelecimento(descricao: str) -> str:
+    """
+    Nome curto do estabelecimento para o card do feed.
+
+        "ifood *pedido 4471" → "Ifood"      "PG *NETFLIX 8891" → "Netflix"
+
+    O `*` separa estabelecimento e complemento; quando o lado esquerdo é um
+    intermediador (PagSeguro, Mercado Pago…) ou uma sigla de até 3 letras, o
+    nome está do lado direito. Tira números soltos e limita o tamanho.
+    """
+    partes = [p.strip() for p in (descricao or "").split("*") if p.strip()]
+    if len(partes) >= 2 and (len(partes[0]) <= 3 or partes[0].lower() in _INTERMEDIADORES):
+        base = partes[1]
+    else:
+        base = partes[0] if partes else ""
+    palavras = [w for w in base.split() if not w.isdigit()]
+    nome = " ".join(palavras).strip().title() or "Estabelecimento"
+    return nome if len(nome) <= 28 else nome[:27].rstrip() + "…"
+
+
+def _intervalo(dias: int) -> str:
+    return "no mesmo dia" if dias <= 0 else ("em 1 dia" if dias == 1 else f"em {dias} dias")
+
+
 @dataclass
 class Anomaly:
     """
@@ -127,6 +159,9 @@ class Anomaly:
     baseline_value: float
     actual_value: float
     deviation_factor: float
+    # Uma linha curta para o card do feed ("iFood · repetida em 1 dia"); a
+    # frase completa continua em `description`.
+    resumo: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -137,6 +172,7 @@ class Anomaly:
             "baseline_value": self.baseline_value,
             "actual_value": self.actual_value,
             "deviation_factor": self.deviation_factor,
+            "resumo": self.resumo,
         }
 
 
@@ -328,6 +364,7 @@ class SpendingAnomalyDetector:
                 baseline_value=round(avg, 2),
                 actual_value=round(amount, 2),
                 deviation_factor=factor,
+                resumo=f"{cat} · {numero(factor, 1)}× sua média",
             ))
         return anomalies
 
@@ -407,6 +444,7 @@ class SpendingAnomalyDetector:
                 baseline_value=0.0,
                 actual_value=round(amount, 2),
                 deviation_factor=0.0,
+                resumo=f"{nome_do_estabelecimento(raw_desc)} · primeira compra aqui",
             ))
         return anomalies
 
@@ -475,6 +513,7 @@ class SpendingAnomalyDetector:
                 baseline_value=round(avg, 2),
                 actual_value=float(daily),
                 deviation_factor=factor,
+                resumo=f"{daily} compras em {cat} no mesmo dia",
             ))
         return anomalies
 
@@ -550,6 +589,7 @@ class SpendingAnomalyDetector:
                         baseline_value=round(prev["amount"], 2),
                         actual_value=round(amount, 2),
                         deviation_factor=1.0,
+                        resumo=f"{nome_do_estabelecimento(raw_desc)} · repetida {_intervalo(days_apart)}",
                     ))
                     break  # reportar uma vez por transação
 

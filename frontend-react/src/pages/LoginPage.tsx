@@ -44,7 +44,14 @@ const SlotLetter: React.FC<{ char: string; delay: number }> = ({ char, delay }) 
   );
 };
 
-// ─── Canvas de Colmeia — ponto quente fixo no canto, sem depender do mouse ───
+// ─── Canvas de Colmeia — a tela começa toda preta; por onde o mouse passa a
+// colmeia vai aparecendo em degradê e em camadas, e apaga devagar depois:
+//   1. brilho dourado difuso sob o cursor;
+//   2. contorno dos favos — aparece primeiro, já na borda do degradê;
+//   3. preenchimento dourado — do meio do degradê para dentro;
+//   4. núcleo — contorno forte, favos um pouco maiores e afastados do cursor.
+// A marca d'água e o anel (.lp-camadas) são revelados pelo mesmo cursor, via
+// as variáveis --hive-mx/--hive-my que este componente atualiza. ───
 const HoneycombCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rafRef = useRef<number | undefined>(undefined);
@@ -57,20 +64,33 @@ const HoneycombCanvas: React.FC = () => {
     const SIZE = 28;
     const GAP = 1.5;
     const SQRT3 = Math.sqrt(3);
-    const GLOW_R = 380;
+    const R_REVELA = 300;  // raio do degradê que revela a colmeia
+    const R_EMPURRA = 120; // raio do núcleo que afasta os favos
+    const PUSH = 9;        // deslocamento máximo de um favo, em px
+    const APAGA = 0.985;   // por quadro (~60/s): o rastro some em ~1,5 s
+    // Quem pediu menos movimento no sistema vê a revelação, sem deslocamento.
+    const semMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-    type Hex = { cx: number; cy: number; phase: number };
+    type Hex = { cx: number; cy: number; phase: number; energia: number; ox: number; oy: number };
     let hexes: Hex[] = [];
-    let hotspot = { x: 0, y: 0 };
+    let mouse: { x: number; y: number } | null = null;
+    const raiz = document.documentElement;
 
-    const resize = () => {
-      canvas.width = window.innerWidth * DPR;
-      canvas.height = window.innerHeight * DPR;
-      ctx.scale(DPR, DPR);
-      // Canto inferior direito — fixo, não segue o cursor.
-      hotspot = { x: window.innerWidth * 0.88, y: window.innerHeight * 0.92 };
-      build();
+    // O canvas fica atrás do conteúdo (pointer-events: none), então o cursor
+    // é lido na janela — funciona mesmo com o card de login por cima.
+    const onMove = (e: PointerEvent) => {
+      mouse = { x: e.clientX, y: e.clientY };
+      raiz.style.setProperty('--hive-mx', `${e.clientX}px`);
+      raiz.style.setProperty('--hive-my', `${e.clientY}px`);
+      raiz.dataset.hiveMouse = '1';
     };
+    const onLeave = () => {
+      mouse = null;
+      delete raiz.dataset.hiveMouse; // as camadas da marca d'água apagam por transição
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    raiz.addEventListener('mouseleave', onLeave);
+    window.addEventListener('blur', onLeave);
 
     const build = () => {
       hexes = [];
@@ -84,9 +104,17 @@ const HoneycombCanvas: React.FC = () => {
             cx: c * cw + SIZE,
             cy: r * rh + (c % 2 !== 0 ? rh / 2 : 0) + SIZE,
             phase: Math.random() * Math.PI * 2,
+            energia: 0, ox: 0, oy: 0,
           });
         }
       }
+    };
+
+    const resize = () => {
+      canvas.width = window.innerWidth * DPR;
+      canvas.height = window.innerHeight * DPR;
+      ctx.scale(DPR, DPR);
+      build();
     };
 
     resize();
@@ -108,32 +136,57 @@ const HoneycombCanvas: React.FC = () => {
 
     const frame = (now: number) => {
       const t = (now - t0) / 1000;
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      ctx.clearRect(0, 0, W, H);
 
-      // O ponto quente pulsa bem devagar sozinho — nunca reage a mouse/clique.
-      const pulse = 0.75 + Math.sin(t * 0.3) * 0.25;
+      // Camada 1 — brilho difuso sob o cursor, por baixo dos favos.
+      if (mouse) {
+        const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, R_REVELA * 1.25);
+        g.addColorStop(0, 'rgba(212,168,32,0.10)');
+        g.addColorStop(0.45, 'rgba(212,168,32,0.035)');
+        g.addColorStop(1, 'rgba(212,168,32,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       for (const h of hexes) {
-        const dist = Math.hypot(h.cx - hotspot.x, h.cy - hotspot.y);
-        const glow = Math.max(0, 1 - dist / GLOW_R) * pulse;
+        let alvo = 0, px = 0, py = 0;
+        if (mouse) {
+          const dx = h.cx - mouse.x;
+          const dy = h.cy - mouse.y;
+          const d = Math.hypot(dx, dy);
+          if (d < R_REVELA) {
+            const k = 1 - d / R_REVELA;
+            alvo = k * k * (3 - 2 * k); // smoothstep: borda do degradê bem suave
+            if (!semMovimento && d < R_EMPURRA && d > 0.001) {
+              const f = (1 - d / R_EMPURRA) ** 2;
+              px = (dx / d) * PUSH * f;
+              py = (dy / d) * PUSH * f;
+            }
+          }
+        }
+        // Acende rápido e apaga devagar: é o rastro que "vai aparecendo".
+        h.energia = alvo > h.energia ? h.energia + (alvo - h.energia) * 0.35 : h.energia * APAGA;
+        h.ox += (px - h.ox) * 0.14;
+        h.oy += (py - h.oy) * 0.14;
 
-        const breathe = Math.sin(t * 0.65 + h.phase) * 0.5 + 0.5;
-        const baseA = 0.03 + breathe * 0.035;
-        const s = SIZE - GAP * 0.5;
+        const e = h.energia;
+        if (e < 0.012) continue; // apagado: ali o fundo continua preto
 
-        drawHex(h.cx, h.cy, s);
-        if (glow > 0.02) {
-          ctx.fillStyle = `rgba(212,168,32,${glow * 0.28})`;
-          ctx.fill();
-          drawHex(h.cx, h.cy, s);
-          ctx.strokeStyle = `rgba(212,168,32,${0.08 + glow * 0.85})`;
-          ctx.lineWidth = glow > 0.15 ? 1.4 : 0.85;
-          ctx.stroke();
-        } else {
-          // Sem contorno — escuros, mas um pouco mais claros que o fundo puro.
-          ctx.fillStyle = `rgba(52,44,34,${baseA})`;
+        const cintila = 0.85 + 0.15 * Math.sin(t * 1.4 + h.phase);
+        const s = (SIZE - GAP * 0.5) * (1 + Math.max(0, e - 0.7) * 0.12);
+        drawHex(h.cx + h.ox, h.cy + h.oy, s);
+
+        // Camada 3 — preenchimento dourado, do meio do degradê para dentro.
+        if (e > 0.3) {
+          ctx.fillStyle = `rgba(212,168,32,${(e - 0.3) * 0.32 * cintila})`;
           ctx.fill();
         }
+        // Camadas 2 e 4 — contorno: fraco na borda, forte e mais grosso no núcleo.
+        ctx.strokeStyle = `rgba(212,168,32,${Math.min(1, e * 0.55 + Math.max(0, e - 0.65) * 1.2) * cintila})`;
+        ctx.lineWidth = e > 0.65 ? 1.5 : 0.9;
+        ctx.stroke();
       }
 
       rafRef.current = requestAnimationFrame(frame);
@@ -143,6 +196,12 @@ const HoneycombCanvas: React.FC = () => {
 
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onMove);
+      raiz.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('blur', onLeave);
+      raiz.style.removeProperty('--hive-mx');
+      raiz.style.removeProperty('--hive-my');
+      delete raiz.dataset.hiveMouse;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, []);
@@ -162,7 +221,7 @@ const css = `
   .lp-root {
     font-family: 'Satoshi', system-ui, sans-serif;
     min-height: 100vh;
-    background: #0C0A08;
+    background: #000;
     color: #F3EFEA;
     position: relative;
     overflow: hidden;
@@ -186,6 +245,17 @@ const css = `
     50%      { opacity: 0.07; transform: translate(-50%,-50%) scale(1.06); }
   }
 
+  /* ── Camadas reveladas pelo cursor (marca d'água + anel) ──
+     Começam invisíveis; a máscara radial segue o mouse (--hive-mx/--hive-my,
+     atualizadas pelo HoneycombCanvas) e some por transição quando ele sai. */
+  .lp-camadas {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    opacity: 0; transition: opacity 1.4s ease;
+    -webkit-mask-image: radial-gradient(circle 420px at var(--hive-mx, 50%) var(--hive-my, 50%), #000 0%, rgba(0,0,0,0.35) 45%, transparent 100%);
+    mask-image: radial-gradient(circle 420px at var(--hive-mx, 50%) var(--hive-my, 50%), #000 0%, rgba(0,0,0,0.35) 45%, transparent 100%);
+  }
+  html[data-hive-mouse] .lp-camadas { opacity: 1; transition-duration: 0.5s; }
+
   /* ── Marca d'água HIVE enorme — une as duas colunas ── */
   .lp-wm {
     position: fixed;
@@ -195,7 +265,7 @@ const css = `
     font-weight: 900;
     letter-spacing: -0.06em;
     color: transparent;
-    -webkit-text-stroke: 1px rgba(212,168,32,0.04);
+    -webkit-text-stroke: 1px rgba(212,168,32,0.16);
     pointer-events: none;
     z-index: 0;
     user-select: none;
@@ -585,8 +655,10 @@ export const LoginPage: React.FC = () => {
       <div className="lp-root">
         <HoneycombCanvas />
 
-        <div className="lp-wm" aria-hidden="true">HIVE</div>
-        <div className="lp-ring" aria-hidden="true" />
+        <div className="lp-camadas" aria-hidden="true">
+          <div className="lp-wm">HIVE</div>
+          <div className="lp-ring" />
+        </div>
 
         <div className="lp-layout">
           {/* ── ESQUERDO ── */}
