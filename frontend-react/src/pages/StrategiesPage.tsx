@@ -5,7 +5,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { Markdown } from '../components/Markdown';
 import { painelApi, brl, dataCurta, dataLonga } from '../api/painel';
 import {
-  estrategiasApi, ROTULO_CANAL, ROTULO_ESTRATEGIA, ROTULO_EVENTO, ROTULO_RECOMENDACAO, ROTULO_VEREDICTO,
+  estrategiasApi, ROTULO_CANAL, ROTULO_ESTRATEGIA, ROTULO_EVENTO, ROTULO_RECOMENDACAO, ROTULO_TARIFA, ROTULO_VEREDICTO,
 } from '../api/estrategias';
 import type { Estrategia, PerfilDeRisco, ResultadoNegociacao, TipoDeBem } from '../api/estrategias';
 import { describeError } from '../api/errors';
@@ -56,10 +56,6 @@ function Metrica({ rotulo, valor, sub }: { rotulo: string; valor: React.ReactNod
 }
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const ROTULO_TARIFA: Record<string, string> = {
-  JUROS_ROTATIVO: 'Juros do rotativo', ANUIDADE_CARTAO: 'Anuidade do cartão', SEGURO_PRESTAMISTA: 'Seguro prestamista',
-  PACOTE_SERVICOS: 'Pacote de serviços', TED_DOC: 'TED/DOC', SAQUE: 'Saque', CHEQUE_ESPECIAL: 'Cheque especial', IOF: 'IOF',
-};
 const ROTULO_RESULTADO: Record<ResultadoNegociacao, string> = {
   sucesso: 'Funcionou', parcial: 'Em parte', recusado: 'Recusaram', nao_tentou: 'Não tentei',
 };

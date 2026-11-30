@@ -3,7 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { nexaApi } from '../api/nexa';
+import { feedApi } from '../api/feed';
+import { estrategiasApi } from '../api/estrategias';
+import { painelApi } from '../api/painel';
 import { isDemoMode } from '../utils/demoMode';
+import { fmtBRL, montarFeed, totaisDoFeed, type CardType, type FeedCard } from '../utils/montarFeed';
 
 const css = `
 
@@ -92,6 +96,13 @@ const css = `
     margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(243,239,234,0.07);
   }
 
+  .fp-card-acao {
+    display: inline-block; margin-left: 6px; padding: 0; border: none; background: none; cursor: pointer;
+    font-family: inherit; font-size: 0.76rem; font-weight: 700; color: #D4A820;
+  }
+  .fp-card-acao:hover { text-decoration: underline; }
+  .fp-card-acao:focus-visible { outline: 2px solid rgba(212,168,32,0.6); outline-offset: 2px; border-radius: 4px; }
+
   .fp-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; align-self: flex-start; }
   .fp-card-amount { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .fp-card.alert .fp-card-amount { color: #F07A64; }
@@ -148,58 +159,19 @@ const css = `
   }
 `;
 
-type CardType = 'alert' | 'warn' | 'good' | 'gold' | 'info';
-
-interface FeedCard {
-  type: CardType; title: string; desc: string; amount: string; tag: string;
-  /** frase completa, mostrada ao tocar no card */
-  detalhe?: string;
-  /** o valor entra no "Identificado este mês"? Anomalia de gasto não é tarifa perdida */
-  contaNoTotal?: boolean;
-}
-
+// Demonstração: impacto em R$ por ano, como os cards reais.
 const DEMO_ALERTS: FeedCard[] = [
-  { type: 'alert', title: 'Tarifa de manutenção cobrada',      desc: 'Nubank · Conta corrente · ago/25',      amount: '−R$ 35,00',   tag: 'RECORRENTE' },
-  { type: 'alert', title: 'Tarifa de TED avulso',              desc: 'Itaú · 3 transferências este mês',        amount: '−R$ 21,90',   tag: 'EVITÁVEL' },
-  { type: 'warn',  title: 'Anuidade de cartão se aproxima',    desc: 'Itaú Personnalité · próximo vencimento',   amount:  'R$ 580,00',   tag: 'EM 18 DIAS' },
-  { type: 'warn',  title: 'Rendimento abaixo do CDI',          desc: 'Poupança Bradesco · saldo médio R$ 4.200', amount: '−R$ 142/mês',  tag: 'OPORTUNIDADE' },
+  { key: 'd1', coluna: 'alertas', type: 'alert', title: 'Tarifa de manutenção cobrada',   desc: 'Nubank · Conta corrente · ago/25',      amount: '−R$ 35,00',   tag: 'RECORRENTE', impacto: 'perda', impactoAnual: 420 },
+  { key: 'd2', coluna: 'alertas', type: 'alert', title: 'Tarifa de TED avulso',           desc: 'Itaú · 3 transferências este mês',        amount: '−R$ 21,90',   tag: 'EVITÁVEL',   impacto: 'perda', impactoAnual: 262.8 },
+  { key: 'd3', coluna: 'alertas', type: 'warn',  title: 'Anuidade de cartão se aproxima', desc: 'Itaú Personnalité · próximo vencimento',   amount:  'R$ 580,00',   tag: 'EM 18 DIAS', impacto: 'perda', impactoAnual: 580 },
+  { key: 'd4', coluna: 'alertas', type: 'warn',  title: 'Rendimento abaixo do CDI',       desc: 'Poupança Bradesco · saldo médio R$ 4.200', amount: '−R$ 142/mês',  tag: 'OPORTUNIDADE', impacto: 'ganho', impactoAnual: 1704 },
 ];
 
 const DEMO_OPP: FeedCard[] = [
-  { type: 'gold', title: 'Cashback disponível não resgatado',  desc: 'Cartão Inter · Programa Duo Gourmet',      amount:  'R$ 78,00',   tag: 'DISPONÍVEL' },
-  { type: 'good', title: 'CDB prefixado disponível',           desc: 'Nubank · venc. 3 meses · 14,5% a.a.',     amount: '+R$ 210/ano',  tag: 'RECOMENDADO' },
-  { type: 'gold', title: 'Portabilidade de crédito',           desc: '3,2% a.m. atual → oferta 1,9% a.m.',      amount: '−R$ 380/mês',  tag: 'NOVA OFERTA' },
+  { key: 'd5', coluna: 'oportunidades', type: 'gold', title: 'Cashback disponível não resgatado', desc: 'Cartão Inter · Programa Duo Gourmet',  amount:  'R$ 78,00',  tag: 'DISPONÍVEL',  impacto: 'ganho', impactoAnual: 78 },
+  { key: 'd6', coluna: 'oportunidades', type: 'good', title: 'CDB prefixado disponível',          desc: 'Nubank · venc. 3 meses · 14,5% a.a.', amount: '+R$ 210/ano', tag: 'RECOMENDADO', impacto: 'ganho', impactoAnual: 210 },
+  { key: 'd7', coluna: 'oportunidades', type: 'gold', title: 'Portabilidade de crédito',          desc: '3,2% a.m. atual → oferta 1,9% a.m.',  amount: '−R$ 380/mês', tag: 'NOVA OFERTA', impacto: 'ganho', impactoAnual: 4560 },
 ];
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapAlert(a: any): FeedCard {
-  // A severidade vem em `level` (CRITICAL/WARNING/INFO); `type` é o tipo do
-  // alerta (NEGATIVE_BALANCE…) e fazia todo alerta cair em "Oportunidades".
-  const nivel = String(a.level || '').toUpperCase();
-  const type: CardType = nivel === 'CRITICAL' ? 'alert' : nivel === 'WARNING' ? 'warn' : 'info';
-  // A API manda o valor, uma linha de contexto e um selo; a frase completa
-  // (`message`) fica para o detalhe. Sem os campos (API antiga), cai na frase.
-  const contexto = typeof a.context === 'string' ? a.context : '';
-  return {
-    type,
-    title: a.title || a.message,
-    desc: contexto || a.message || '',
-    amount: typeof a.amount === 'number' ? fmtBRL(a.amount) : '',
-    tag: typeof a.tag === 'string' ? a.tag : '',
-    detalhe: contexto && a.message ? a.message : undefined,
-    contaNoTotal: false,
-  };
-}
-
-function parseAmount(s: string): number {
-  const m = s.replace(/\./g, '').match(/-?\d+(?:,\d+)?/);
-  if (!m) return 0;
-  return Math.abs(parseFloat(m[0].replace(',', '.')));
-}
-
-function fmtBRL(n: number) {
-  return `R$ ${n.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
-}
 
 // ─── Ícones por tipo de card (sem emoji, sem glifo unicode solto) ────────────
 function TypeIcon({ type }: { type: CardType }) {
@@ -241,16 +213,30 @@ function TypeIcon({ type }: { type: CardType }) {
   }
 }
 
-function FeedCardView({ card }: { card: FeedCard }) {
+function FeedCardView({ card, onAbrir }: { card: FeedCard; onAbrir?: (card: FeedCard) => void }) {
+  const navigate = useNavigate();
   const [aberto, setAberto] = useState(false);
   const expansivel = !!card.detalhe;
+  // A tela de ação só aparece se for outra: o card de poupança aponta para o próprio feed.
+  const rota = card.rota && card.rota !== '/feed' ? card.rota : null;
   const conteudo = (
     <>
       <div className="fp-card-icon"><TypeIcon type={card.type} /></div>
       <div className="fp-card-body">
         <div className="fp-card-title">{card.title}</div>
         {card.desc && <div className="fp-card-desc">{card.desc}</div>}
-        {aberto && card.detalhe && <div className="fp-card-detalhe">{card.detalhe}</div>}
+        {aberto && card.detalhe && (
+          <div className="fp-card-detalhe">
+            {card.detalhe}
+            {rota && (
+              <button type="button" className="fp-card-acao"
+                onClick={(e) => { e.stopPropagation(); navigate(rota); }}
+                onKeyDown={(e) => e.stopPropagation()}>
+                Ver detalhes →
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {(card.amount || card.tag) && (
         <div className="fp-card-right">
@@ -261,7 +247,10 @@ function FeedCardView({ card }: { card: FeedCard }) {
     </>
   );
   if (!expansivel) return <div className={`fp-card ${card.type}`}>{conteudo}</div>;
-  const alternar = () => setAberto(v => !v);
+  const alternar = () => setAberto(v => {
+    if (!v) onAbrir?.(card);
+    return !v;
+  });
   return (
     <div role="button" tabIndex={0} aria-expanded={aberto}
       className={`fp-card expansivel ${card.type}${aberto ? ' aberto' : ''}`}
@@ -281,22 +270,41 @@ export const FeedPage: React.FC = () => {
     queryFn: () => nexaApi.getAlerts(userId),
     enabled: !!userId, retry: 1, staleTime: 2 * 60 * 1000,
   });
+  // Poupança abaixo do CDI, dinheiro parado, tarifa que subiu, orçamento, calendário fiscal…
+  const notificacoesQ = useQuery({
+    queryKey: ['feed', 'notificacoes', userId],
+    queryFn: () => feedApi.notificacoes(userId),
+    enabled: !!userId, retry: 1, staleTime: 2 * 60 * 1000,
+  });
+  // Tarifas e juros cobrados — plano Pro; sem ele (402) o feed segue sem o card.
+  const raioXQ = useQuery({
+    queryKey: ['feed', 'raio-x', userId],
+    queryFn: () => estrategiasApi.raioX(userId),
+    enabled: !!userId, retry: false, staleTime: 10 * 60 * 1000,
+  });
+  const conexoesQ = useQuery({
+    queryKey: ['feed', 'conexoes', userId],
+    queryFn: painelApi.conexoes,
+    enabled: !!userId, retry: false, staleTime: 5 * 60 * 1000,
+  });
 
   const demo = isDemoMode(userId);
-  const loading = alertsQ.isLoading;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const realAlerts: FeedCard[] = (alertsQ.data?.alerts || []).map((a: any) => mapAlert(a));
-  const hasReal = realAlerts.length > 0;
+  const loading = alertsQ.isLoading || notificacoesQ.isLoading || raioXQ.isLoading;
+  const real = montarFeed(alertsQ.data?.alerts || [], notificacoesQ.data?.notifications || [], raioXQ.data);
+  const hasReal = real.alertas.length + real.oportunidades.length > 0;
   const showDemo = !hasReal && demo;
   const showEmpty = !hasReal && !demo;
 
-  const alerts = hasReal ? realAlerts.filter(c => c.type === 'alert' || c.type === 'warn') : showDemo ? DEMO_ALERTS : [];
-  const opps   = hasReal ? realAlerts.filter(c => c.type === 'good' || c.type === 'gold' || c.type === 'info') : showDemo ? DEMO_OPP : [];
+  const alerts = hasReal ? real.alertas : showDemo ? DEMO_ALERTS : [];
+  const opps   = hasReal ? real.oportunidades : showDemo ? DEMO_OPP : [];
 
-  const noTotal = (c: FeedCard) => c.contaNoTotal !== false;
-  const alertsTotal = alerts.filter(noTotal).reduce((s, a) => s + parseAmount(a.amount), 0);
-  const oppsTotal   = opps.filter(noTotal).reduce((s, a) => s + parseAmount(a.amount), 0);
+  const { perdido: alertsTotal, oportunidades: oppsTotal, total } = totaisDoFeed([...alerts, ...opps]);
   const barMax = Math.max(alertsTotal, oppsTotal, 1);
+  // Só chama para conectar quem ainda não conectou nenhum banco.
+  const semBanco = conexoesQ.isSuccess && conexoesQ.data.total === 0;
+  const registrarToque = (card: FeedCard) => {
+    if (card.notificacao) void feedApi.evento(userId, card.notificacao, 'tapped');
+  };
 
   return (
     <AppShell current="feed">
@@ -315,8 +323,8 @@ export const FeedPage: React.FC = () => {
           <div className="fp-hero">
             <div className="fp-hero-main">
               <span className="fp-hero-label">Identificado este mês</span>
-              <span className="fp-hero-value">{fmtBRL(alertsTotal + oppsTotal)}</span>
-              <span className="fp-hero-sub">em tarifas evitáveis e oportunidades que você ainda não aproveitou.</span>
+              <span className="fp-hero-value">{fmtBRL(total)}</span>
+              <span className="fp-hero-sub">por ano, entre tarifas que você paga e oportunidades que ainda não aproveitou.</span>
             </div>
             <div className="fp-hero-chart">
               <div className="fp-bar-row">
@@ -369,8 +377,8 @@ export const FeedPage: React.FC = () => {
               <div className="fp-column">
                 <div className="fp-section-label">Alertas</div>
                 <div className="fp-grid">
-                  {alerts.map((o, i) => (
-                    <FeedCardView key={i} card={o} />
+                  {alerts.map((o) => (
+                    <FeedCardView key={o.key} card={o} onAbrir={registrarToque} />
                   ))}
                 </div>
               </div>
@@ -380,8 +388,8 @@ export const FeedPage: React.FC = () => {
               <div className="fp-column">
                 <div className="fp-section-label">Oportunidades</div>
                 <div className="fp-grid">
-                  {opps.map((o, i) => (
-                    <FeedCardView key={i} card={o} />
+                  {opps.map((o) => (
+                    <FeedCardView key={o.key} card={o} onAbrir={registrarToque} />
                   ))}
                 </div>
               </div>
@@ -389,13 +397,15 @@ export const FeedPage: React.FC = () => {
           </div>
         )}
 
-        <div className="fp-cta">
-          <div>
-            <div className="fp-cta-text">Conecte seu banco para alertas reais</div>
-            <div className="fp-cta-sub">Open Finance · leitura apenas · criptografado</div>
+        {semBanco && (
+          <div className="fp-cta">
+            <div>
+              <div className="fp-cta-text">Conecte seu banco para alertas reais</div>
+              <div className="fp-cta-sub">Open Finance · leitura apenas · criptografado</div>
+            </div>
+            <button className="fp-cta-btn" onClick={() => navigate('/connections')}>Conectar banco →</button>
           </div>
-          <button className="fp-cta-btn" onClick={() => navigate('/connections')}>Conectar banco →</button>
-        </div>
+        )}
       </div>
     </AppShell>
   );
