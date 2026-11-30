@@ -287,7 +287,7 @@ def sync_item_transactions(
     # Snapshot de saldo real por conta (poupança, corrente, ...) — base da
     # personalização do OPP. Falha silenciosamente; nunca derruba o sync.
     from app.core.db.balances import save_account_balances
-    balances_saved = save_account_balances(str(user_id), item_id, accounts)
+    balances_saved = save_account_balances(str(user_id), item_id, accounts, conector=conector)
 
     # Snapshot de cartão de crédito (bandeira, limite, vencimento) — o
     # creditData do Pluggy era buscado e descartado; agora alimenta a seção
