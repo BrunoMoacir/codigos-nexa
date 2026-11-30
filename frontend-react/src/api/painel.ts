@@ -138,10 +138,13 @@ export const painelApi = {
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 export function brl(valor: number, casas = 2): string {
+  // -0 e valores como -0,001 arredondam para zero mas guardam o sinal:
+  // a tela mostrava "-R$ 0,00" (ex.: "vs. melhor cartão único" nas Estratégias)
+  const v = Math.abs(valor) < 0.5 * 10 ** -casas ? 0 : valor;
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency', currency: 'BRL',
     minimumFractionDigits: casas, maximumFractionDigits: casas,
-  }).format(valor);
+  }).format(v);
 }
 
 /**
