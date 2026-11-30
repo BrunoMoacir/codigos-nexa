@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { FeedPage } from '../../../pages/FeedPage';
@@ -8,15 +8,64 @@ vi.mock('../../../api/nexa', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../api/nexa')>();
   return { ...actual, nexaApi: { ...actual.nexaApi, getAlerts: vi.fn() } };
 });
+vi.mock('../../../api/feed', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../api/feed')>();
+  return { ...actual, feedApi: { ...actual.feedApi, notificacoes: vi.fn(), evento: vi.fn() } };
+});
+vi.mock('../../../api/estrategias', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../api/estrategias')>();
+  return { ...actual, estrategiasApi: { ...actual.estrategiasApi, raioX: vi.fn() } };
+});
+vi.mock('../../../api/painel', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../api/painel')>();
+  return { ...actual, painelApi: { ...actual.painelApi, conexoes: vi.fn() } };
+});
 
 const { nexaApi } = await import('../../../api/nexa');
+const { feedApi } = await import('../../../api/feed');
+const { estrategiasApi } = await import('../../../api/estrategias');
+const { painelApi } = await import('../../../api/painel');
 const getAlerts = nexaApi.getAlerts as unknown as ReturnType<typeof vi.fn>;
+const notificacoes = feedApi.notificacoes as unknown as ReturnType<typeof vi.fn>;
+const evento = feedApi.evento as unknown as ReturnType<typeof vi.fn>;
+const raioX = estrategiasApi.raioX as unknown as ReturnType<typeof vi.fn>;
+const conexoes = painelApi.conexoes as unknown as ReturnType<typeof vi.fn>;
 
 const ALERTA_DUPLICADO = {
   id: 'a1', type: 'SPENDING_ANOMALY', level: 'CRITICAL', title: 'Possível cobrança em dobro',
   message: "Possível cobrança duplicada: 'ifood *pedido' R$ 98,70 — transação similar há 1 dia",
   due_date: '2026-11-30T12:00:00Z', action_url: null,
   amount: 98.7, context: 'Ifood · repetida em 1 dia', tag: 'DUPLICADA',
+};
+
+const POUPANCA = {
+  id: 'fp1', fingerprint: 'fp1', type: 'SAVINGS_BELOW_CDI', priority: 'INFO',
+  title: '🐷 Sua poupança está perdendo R$ 704/ano',
+  message: 'Hoje a poupança rende 8,01% a.a. contra 13,65% a.a. do CDI.',
+  action_hint: 'Veja no Radar alternativas com liquidez diária.', action_route: '/feed', seen: false,
+  metadata: {},
+  feed: {
+    kind: 'oportunidade', title: 'Sua poupança está perdendo R$ 704/ano',
+    context: 'Sua poupança rende 8,01% a.a. · CDI 13,65% a.a.', amount: 704.49, period: 'ano',
+    tag: 'RENDE MENOS', annual_impact: 704.49, impact: 'ganho',
+  },
+};
+
+const ORCAMENTO = {
+  id: 'fp2', fingerprint: 'fp2', type: 'BURN_RATE_HIGH', priority: 'CRITICAL',
+  title: '⛔ Orçamento de Outros estourado', message: 'Você gastou R$ 6.836 em Outros.',
+  action_hint: 'Evite gastos em Outros pelo resto do mês.', action_route: '/organizar', seen: false,
+  metadata: {},
+  feed: {
+    kind: 'alerta', title: 'Orçamento de Outros estourado', context: 'R$ 6.836 gastos · média de R$ 2.737/mês',
+    amount: 4098.75, period: null, tag: 'ESTOURADO', annual_impact: null, impact: null,
+  },
+};
+
+const RAIO_X = {
+  analysis_months: 12, period_start: '2025-12-01', period_end: '2026-11-30',
+  total_paid: 5630.28, monthly_avg: 469.19, annual_projection: 5630.28, savings_opportunity: 430.69,
+  by_bank: [], by_fee_type: { JUROS_ROTATIVO: 3905.88, ANUIDADE_CARTAO: 480 }, warnings: [],
 };
 
 function renderFeed() {
@@ -28,10 +77,16 @@ function renderFeed() {
   );
 }
 
+const valorDe = (rotulo: string) => screen.getByText(rotulo).parentElement?.textContent ?? '';
+
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   localStorage.setItem('user_id', 'u1');
+  getAlerts.mockResolvedValue({ alerts: [] });
+  notificacoes.mockResolvedValue({ total: 0, by_priority: {}, notifications: [] });
+  raioX.mockRejectedValue(Object.assign(new Error('402'), { response: { status: 402 } }));
+  conexoes.mockResolvedValue({ pluggy_configured: false, total: 2, data_source: 'open_finance', connections: [] });
 });
 
 describe('FeedPage — alertas', () => {
@@ -54,7 +109,7 @@ describe('FeedPage — alertas', () => {
     getAlerts.mockResolvedValue({ alerts: [ALERTA_DUPLICADO] });
     renderFeed();
     await screen.findByText('Possível cobrança em dobro');
-    expect(screen.getByText('Identificado este mês').parentElement?.textContent).toMatch(/R\$\s0,00/);
+    expect(valorDe('Identificado este mês')).toMatch(/R\$\s0,00/);
   });
 
   it('alerta sem os campos novos (API antiga) continua legível pela frase', async () => {
@@ -64,5 +119,70 @@ describe('FeedPage — alertas', () => {
     renderFeed();
     expect(await screen.findByText(/Possível cobrança duplicada: 'ifood \*pedido'/)).toBeTruthy();
     expect(screen.queryByRole('button', { expanded: false })).toBeNull();
+  });
+});
+
+describe('FeedPage — motor de notificações e Raio-X', () => {
+  it('oportunidade da poupança aparece com valor por ano e soma no cabeçalho', async () => {
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [POUPANCA] });
+    renderFeed();
+    expect(await screen.findByText('Sua poupança está perdendo R$ 704/ano')).toBeTruthy();
+    expect(screen.getByText('R$ 704,49/ano')).toBeTruthy();
+    expect(screen.getByText('RENDE MENOS')).toBeTruthy();
+    expect(valorDe('Oportunidades disponíveis')).toMatch(/R\$\s704,49/);
+    expect(valorDe('Identificado este mês')).toMatch(/R\$\s704,49/);
+  });
+
+  it('Raio-X vira o "Perdido em tarifas" e um card nos alertas', async () => {
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [POUPANCA] });
+    raioX.mockResolvedValue(RAIO_X);
+    renderFeed();
+    expect(await screen.findByText('Tarifas e juros pagos ao banco')).toBeTruthy();
+    expect(screen.getByText(/mais pesado: juros do rotativo/)).toBeTruthy();
+    expect(valorDe('Perdido em tarifas')).toMatch(/R\$\s5\.630,28/);
+    expect(valorDe('Identificado este mês')).toMatch(/R\$\s6\.334,77/);
+  });
+
+  it('sem plano Pro o Raio-X falha em silêncio e o resto do feed aparece', async () => {
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [ORCAMENTO] });
+    renderFeed();
+    expect(await screen.findByText('Orçamento de Outros estourado')).toBeTruthy();
+    expect(screen.queryByText('Tarifas e juros pagos ao banco')).toBeNull();
+    expect(valorDe('Perdido em tarifas')).toMatch(/R\$\s0,00/);   // ritmo de gasto não é dinheiro perdido
+  });
+
+  it('tocar no card registra o evento e oferece a tela de ação', async () => {
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [ORCAMENTO] });
+    renderFeed();
+    fireEvent.click(await screen.findByText('Orçamento de Outros estourado'));
+    expect(evento).toHaveBeenCalledWith('u1', { fingerprint: 'fp2', type: 'BURN_RATE_HIGH' }, 'tapped');
+    expect(screen.getByText('Ver detalhes →')).toBeTruthy();
+  });
+
+  it('anomalia do motor não duplica a que o /alerts já mostra', async () => {
+    getAlerts.mockResolvedValue({ alerts: [ALERTA_DUPLICADO] });
+    notificacoes.mockResolvedValue({
+      total: 1, by_priority: {},
+      notifications: [{ ...ORCAMENTO, fingerprint: 'fp3', type: 'ANOMALY_DETECTED', title: '🔍 Gasto incomum em Ifood', feed: null }],
+    });
+    renderFeed();
+    await screen.findByText('Possível cobrança em dobro');
+    expect(screen.queryByText(/Gasto incomum em Ifood/)).toBeNull();
+  });
+});
+
+describe('FeedPage — chamada para conectar banco', () => {
+  it('some para quem já tem banco conectado', async () => {
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [POUPANCA] });
+    renderFeed();
+    await screen.findByText('Sua poupança está perdendo R$ 704/ano');
+    await waitFor(() => expect(conexoes).toHaveBeenCalled());
+    expect(screen.queryByText('Conecte seu banco para alertas reais')).toBeNull();
+  });
+
+  it('aparece para quem ainda não conectou nenhum', async () => {
+    conexoes.mockResolvedValue({ pluggy_configured: false, total: 0, data_source: 'none', connections: [] });
+    renderFeed();
+    expect(await screen.findByText('Conecte seu banco para alertas reais')).toBeTruthy();
   });
 });

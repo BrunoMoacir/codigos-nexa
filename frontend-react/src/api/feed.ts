@@ -12,6 +12,22 @@ import apiClient from './client';
 
 export type Prioridade = 'CRITICAL' | 'WARNING' | 'INFO';
 
+/**
+ * Como a notificação aparece no card do feed (backend: app/notifications/feed_card.py).
+ * `annual_impact` é o que entra no cabeçalho "Identificado" — só dinheiro do
+ * usuário; valor de referência e compra que já passou vêm sem ele.
+ */
+export interface CardDoFeed {
+  kind: 'alerta' | 'oportunidade' | 'info';
+  title: string;
+  context: string | null;
+  amount: number | null;
+  period: 'dia' | 'mes' | 'ano' | null;
+  tag: string | null;
+  annual_impact: number | null;
+  impact: 'perda' | 'ganho' | null;
+}
+
 /** GET /notifications/{uid} — `id` = fingerprint estável do card. */
 export interface Notificacao {
   id: string;
@@ -25,6 +41,8 @@ export interface Notificacao {
   metadata?: Record<string, unknown>;
   created_at?: string | null;
   seen: boolean;
+  /** ausente em respostas antigas — o feed cai no título e na frase */
+  feed?: CardDoFeed | null;
 }
 
 export interface Notificacoes {
@@ -42,6 +60,10 @@ export interface Alerta {
   message: string;
   due_date?: string | null;
   action_url?: string | null; // rota da interface (ex.: /connections)
+  /** valor, linha de contexto e selo do card (opcionais: API antiga não manda) */
+  amount?: number | null;
+  context?: string | null;
+  tag?: string | null;
 }
 
 export interface Alertas {

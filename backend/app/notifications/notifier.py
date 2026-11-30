@@ -386,6 +386,22 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# Dinheiro que muda de lugar não é gasto: transferência entre contas e
+# aplicação não têm "orçamento" para estourar. Sem isso, um PIX para a própria
+# poupança virava "⛔ Orçamento de Transferências estourado" no feed.
+_CATEGORIAS_SEM_ORCAMENTO = {"transferencia", "investimento", "aplicacao", "renda", "salario"}
+
+
+def _chave_da_categoria(categoria: str) -> str:
+    """'Transferências' → 'transferencia' (sem acento, minúscula, singular)."""
+    import unicodedata
+
+    sem_acento = "".join(
+        c for c in unicodedata.normalize("NFD", categoria or "") if unicodedata.category(c) != "Mn"
+    ).lower().strip().replace("_", " ")
+    return sem_acento[:-1] if sem_acento.endswith("s") else sem_acento
+
+
 def generate_burn_rate_notifications(
     categories: list[BurnRateCategoryInput],
 ) -> list[Notification]:
@@ -401,6 +417,8 @@ def generate_burn_rate_notifications(
     for cat in categories:
         pct = cat.pct_consumed
         if pct < _BURN_WARN_PCT:
+            continue
+        if _chave_da_categoria(cat.category) in _CATEGORIAS_SEM_ORCAMENTO:
             continue
 
         priority: NotificationPriority = "CRITICAL" if pct >= _BURN_CRIT_PCT else "WARNING"
