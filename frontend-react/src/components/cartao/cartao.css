@@ -1,0 +1,93 @@
+/* CartaoVisual — tudo em unidades de contêiner (cqw): 1cqw = 1% da largura do
+   cartão. A mesma arte vale para 240 px ou 360 px de largura. */
+
+.cv-caixa { container-type: inline-size; width: 100%; }
+
+.cv {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586 / 1;               /* proporção ISO/IEC 7810 ID-1 */
+  border-radius: 5.6cqw;
+  padding: 7cqw 7.6cqw 6.4cqw;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  color: var(--cc-texto, #F7F4EF);
+  font-family: 'Satoshi', system-ui, sans-serif;
+  box-shadow:
+    0 0.15rem 0.6rem rgba(0,0,0,0.28),
+    0 1.2rem 2.6rem rgba(0,0,0,0.42),
+    inset 0 1px 0 rgba(255,255,255,0.14),
+    inset 0 -1px 0 rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.07);
+  isolation: isolate;
+}
+
+/* Ornamento: dois arcos grandes e translúcidos, como os da maioria dos
+   cartões — dão profundidade sem competir com o conteúdo. */
+.cv::before {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(circle at 108% 112%, transparent 0 34cqw, rgba(255,255,255,0.07) 34cqw 34.6cqw, transparent 34.6cqw),
+    radial-gradient(circle at 108% 112%, transparent 0 48cqw, rgba(255,255,255,0.05) 48cqw 48.5cqw, transparent 48.5cqw);
+  pointer-events: none;
+}
+.cv-claro::before {
+  background:
+    radial-gradient(circle at 108% 112%, transparent 0 34cqw, rgba(0,0,0,0.07) 34cqw 34.6cqw, transparent 34.6cqw),
+    radial-gradient(circle at 108% 112%, transparent 0 48cqw, rgba(0,0,0,0.05) 48cqw 48.5cqw, transparent 48.5cqw);
+}
+
+/* Reflexo diagonal, o mesmo de antes. */
+.cv::after {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.07) 48%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Linhas premium: metal escovado bem sutil por cima da cor. */
+.cv-premium {
+  box-shadow:
+    0 0.15rem 0.6rem rgba(0,0,0,0.3),
+    0 1.2rem 2.6rem rgba(0,0,0,0.5),
+    inset 0 1px 0 rgba(255,255,255,0.18),
+    inset 0 0 0 1px rgba(255,255,255,0.05);
+}
+.cv-premium::after {
+  background:
+    linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.08) 48%, transparent 60%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.022) 0 1px, transparent 1px 3px);
+}
+
+.cv-topo { display: flex; justify-content: space-between; align-items: flex-start; }
+.cv-emissor { display: flex; flex-direction: column; gap: 1.1cqw; min-width: 0; }
+.cv-banco {
+  font-size: 5.6cqw; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cv-linha { font-size: 3cqw; font-weight: 700; letter-spacing: 0.14em; color: var(--cc-suave); }
+
+.cv-nfc { width: 7.4cqw; height: 7.4cqw; color: var(--cc-suave); flex-shrink: 0; margin-top: -0.4cqw; }
+
+.cv-chip {
+  width: 14.5cqw; height: auto; margin: 5.4cqw 0 4.2cqw;
+  filter: drop-shadow(0 0.4cqw 0.6cqw rgba(0,0,0,0.28));
+}
+
+.cv-numero {
+  display: flex; gap: 4.6cqw;
+  font-size: 6.6cqw; font-weight: 600; letter-spacing: 0.08em; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  /* relevo: sombra embaixo, luz em cima */
+  text-shadow: 0 0.35cqw 0.35cqw rgba(0,0,0,0.35), 0 -0.15cqw 0 rgba(255,255,255,0.12);
+}
+.cv-numero span:last-child { margin-left: auto; }
+.cv-claro .cv-numero { text-shadow: 0 0.3cqw 0.3cqw rgba(0,0,0,0.12), 0 -0.15cqw 0 rgba(255,255,255,0.45); }
+
+.cv-base { display: flex; justify-content: space-between; align-items: flex-end; margin-top: auto; gap: 3cqw; }
+.cv-rodape {
+  font-size: 3.5cqw; font-weight: 500; color: var(--cc-suave);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cv-bandeira { font-size: 4.8cqw; display: flex; align-items: flex-end; flex-shrink: 0; }

@@ -272,6 +272,10 @@ export interface CreditCard {
   available_credit_limit?: number | null;
   balance_close_date?: string | null;
   balance_due_date?: string | null;
+  /** nome comercial do produto (Pluggy marketingName), ex. "Nubank Ultravioleta" */
+  marketing_name?: string | null;
+  /** cor do banco (Pluggy connector.primaryColor), "#RRGGBB" validado no backend */
+  primary_color?: string | null;
   currency: string;
   captured_at: string;
 }
