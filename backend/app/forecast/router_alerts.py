@@ -64,6 +64,10 @@ class AlertItem(BaseModel):
     message: str = Field(..., description="Mensagem detalhada")
     due_date: datetime = Field(..., description="Data/hora do evento")
     action_url: str | None = Field(None, description="URL para ação (ex: /reconnect)")
+    # Apresentação no card do feed — a frase completa segue em `message`.
+    amount: float | None = Field(None, description="Valor em R$ que o alerta destaca, quando houver")
+    context: str | None = Field(None, description="Linha curta de contexto (ex.: 'iFood · repetida em 1 dia')")
+    tag: str | None = Field(None, description="Selo curto (ex.: DUPLICADA, ACIMA DA MÉDIA)")
 
     model_config = ConfigDict(json_schema_extra={
         "example": {
@@ -193,6 +197,8 @@ def alertas_de_consentimento(user_id: str) -> List[AlertItem]:
             alerta.title = alerta.title.replace("Conexão", f"Conexão com {banco}")
             alerta.message += " (estimativa pela data da conexão: o consentimento vale até 12 meses.)"
             alerta.action_url = "/connections"
+            alerta.context = f"{banco} · Open Finance"
+            alerta.tag = "RECONECTAR"
             alertas.append(alerta)
     return alertas
 
@@ -215,6 +221,13 @@ def _id_estavel(user_id: str, alerta: AlertItem) -> str:
     return f"{alerta.type.lower()}_{hashlib.sha256(base.encode()).hexdigest()[:12]}"
 
 
+_SELO_DA_ANOMALIA = {
+    "UNUSUAL_AMOUNT": "ACIMA DA MÉDIA",
+    "FREQUENCY_SPIKE": "FREQUÊNCIA",
+    "NEW_MERCHANT": "NOVO",
+    "DUPLICATE_SUSPECT": "DUPLICADA",
+}
+
 _TITULO_DA_ANOMALIA = {
     "UNUSUAL_AMOUNT": "Gasto bem acima do normal",
     "FREQUENCY_SPIKE": "Compras mais frequentes que o normal",
@@ -236,7 +249,9 @@ def generate_negative_balance_alert(negative_day: int | None) -> List[AlertItem]
             title=f"Saldo negativo {_em_dias(negative_day)}",
             message=f"Seu saldo pode ficar negativo {_em_dias(negative_day)} se manter os gastos atuais.",
             due_date=datetime.now(timezone.utc) + timedelta(days=negative_day),
-            action_url=None
+            action_url=None,
+            context="Se os gastos seguirem no ritmo atual",
+            tag="URGENTE",
         )]
     
     return []
@@ -287,7 +302,10 @@ def generate_high_commitment_alert(
             title=f"{percentage}% do caixa comprometido",
             message=message,
             due_date=datetime.now(timezone.utc),
-            action_url=None
+            action_url=None,
+            amount=round(current_balance - safe_to_spend, 2),
+            context="Já reservado para contas e compromissos",
+            tag="ATENÇÃO",
         )]
 
     return []
@@ -436,6 +454,10 @@ def get_alerts(user_id: str = Depends(require_owner)) -> AlertsResponse:
                         message=anomaly.description,
                         due_date=datetime.now(timezone.utc),
                         action_url=None,
+                        # contagem de compras não é valor em R$
+                        amount=None if anomaly.anomaly_type == "FREQUENCY_SPIKE" else anomaly.actual_value,
+                        context=anomaly.resumo or None,
+                        tag=_SELO_DA_ANOMALIA.get(anomaly.anomaly_type),
                     ))
 
         # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
