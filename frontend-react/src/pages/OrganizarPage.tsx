@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { nexaApi } from '../api/nexa';
 import { isDemoMode } from '../utils/demoMode';
-import { CartaoVisual } from '../components/cartao/CartaoVisual';
+import { navegarComTransicao } from '../utils/transicao';
+import { CarteiraDeCartoes } from '../components/cartao/CarteiraDeCartoes';
 import type { Transaction, Goal, CreditCard } from '../api/types';
 
 // ─── Gráfico de área — linha + gradiente, a versão original ──────────────────
@@ -32,17 +33,19 @@ function AreaChart({ series, currentKey, onSelect, color = '#D4A820', currentCol
       <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: h, display: 'block' }} preserveAspectRatio="none">
         <defs>
           <linearGradient id="op-ag" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.22" />
+            <stop offset="0%" stopColor={color} stopOpacity="0.14" />
             <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={areaPath} fill="url(#op-ag)" />
-        <path d={linePath} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={linePath} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="miter" strokeLinecap="square" />
         {pts.map((p, i) => {
           const isCurrent = series[i].key === currentKey;
           return (
             <g key={series[i].key}>
-              <circle cx={p.x} cy={p.y} r={isCurrent ? 4 : 2.5} fill={isCurrent ? currentColor : color} />
+              {/* ponto quadrado: o gráfico segue a régua reta do dossiê */}
+              <rect x={p.x - (isCurrent ? 4.5 : 2.5)} y={p.y - (isCurrent ? 4.5 : 2.5)}
+                width={isCurrent ? 9 : 5} height={isCurrent ? 9 : 5} fill={isCurrent ? currentColor : color} />
               {onSelect && (
                 <circle cx={p.x} cy={p.y} r="11" fill="transparent" style={{ cursor: 'pointer' }} onClick={() => onSelect(series[i].key)} />
               )}
@@ -81,186 +84,131 @@ function EmptyPanel({ icon, title, sub }: { icon: string; title: string; sub: st
   );
 }
 
-// ─── Cartão de crédito visual ─────────────────────────────────────────────────
-function CardVisual({ card }: { card: { bank_name?: string | null; brand?: string | null; level?: string | null; last4?: string | null; credit_limit?: number | null; available_credit_limit?: number | null; marketing_name?: string | null; primary_color?: string | null } }) {
-  // Cartão no visual do emissor real (estilizado): cor, linha, chip, bandeira — ver CartaoVisual
-  return (
-    <div className="op-card-slot">
-      <CartaoVisual bank_name={card.bank_name} level={card.level} brand={card.brand} last4={card.last4}
-        nome={card.marketing_name} cor={card.primary_color}
-        rodape={`Disponível ${fmtBRL(card.available_credit_limit ?? 0)}`} />
-    </div>
-  );
-}
-
+/* Identidade Dossiê, versão enxuta (tokens em styles/globals.css): sem
+   caixas — cada bloco é uma seção com régua em cima e rótulo em mono; o
+   número que importa em Anton. Os cartões continuam no visual do emissor. */
 const css = `
-  .op { display: flex; flex-direction: column; min-height: 100vh; background: #0A0806; padding: 28px 28px 40px; gap: 20px; }
+  .op { font-family: var(--f-texto); display: flex; flex-direction: column; min-height: 100vh; background: var(--ds-preto); color: var(--ds-papel); padding: 40px 40px 56px; gap: 40px; box-sizing: border-box; max-width: 1200px; }
 
-  /* Resumo — um número grande (Saldo), alinhado à esquerda, com Receita/Gastos de apoio */
-  .op-hero-stat { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 28px; }
-  .op-hero-val { font-size: 2.6rem; font-weight: 900; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: #F3EFEA; line-height: 1.1; }
-  .op-hero-val.gold  { color: #D4A820; }
+  .op-eyebrow { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-cinza); margin-bottom: 12px; }
+  .op-title { font-family: var(--f-titulo); font-weight: 400; font-size: clamp(2.4rem, 5.5vw, 3.6rem); line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; margin: 0; }
+  .op-title em { font-style: normal; display: inline-block; line-height: 1.02; background: var(--ds-ouro); color: var(--ds-preto); padding: 0 0.14em; }
+
+  /* Resumo — o saldo em Anton, receita e gastos em mono */
+  .op-hero-stat { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 26px; }
+  .op-hero-val { font-family: var(--f-titulo); font-weight: 400; font-size: clamp(2.6rem, 6vw, 3.6rem); line-height: 0.95; font-variant-numeric: tabular-nums; color: var(--ds-papel); }
+  .op-hero-val.gold  { color: var(--ds-ouro); }
   .op-hero-val.green { color: #2EC8A4; }
   .op-hero-val.red   { color: #F07A64; }
-  .op-hero-val.dim   { color: rgba(243,239,234,0.2); }
-  .op-hero-sub { font-size: 0.84rem; font-weight: 600; color: rgba(243,239,234,0.4); }
+  .op-hero-val.dim   { color: var(--ds-cinza); }
+  .op-hero-sub { font-family: var(--f-mono); font-size: 0.8rem; color: var(--ds-cinza); }
   .op-hero-sub .green { color: #2EC8A4; }
   .op-hero-sub .red   { color: #F07A64; }
-  .op-hero-sep { margin: 0 8px; color: rgba(243,239,234,0.18); }
+  .op-hero-sep { margin: 0 10px; color: var(--ds-cinza); }
 
-  /* Filtro de período — abas com sublinhado, sem pílula */
-  .op-period-tabs { display: flex; gap: 20px; }
+  /* Período — bloco dourado, como o menu */
+  .op-period-tabs { display: flex; gap: 4px; }
   .op-period-tab {
-    font-family: inherit; font-size: 0.74rem; font-weight: 700;
-    color: rgba(243,239,234,0.35); background: none; border: none;
-    padding: 4px 2px 8px; cursor: pointer;
-    border-bottom: 2px solid transparent;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    font-family: var(--f-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ds-cinza); background: none; border: none; border-radius: 0;
+    padding: 6px 10px; cursor: pointer; transition: color 0.15s, background 0.15s;
   }
-  .op-period-tab:hover { color: rgba(243,239,234,0.65); }
-  .op-period-tab.active { color: #D4A820; border-bottom-color: #D4A820; }
+  .op-period-tab.active { color: var(--ds-preto); background: var(--ds-ouro); }
+  .op-period-tab:focus-visible, .op-back-btn:focus-visible, .op-week-arrow:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 2px; }
 
   /* Voltar do drill-down diário */
-  .op-back-btn {
-    display: flex; align-items: center; gap: 8px;
-    font-family: inherit; font-size: 0.78rem; font-weight: 700;
-    color: #F3EFEA; background: none; border: none; padding: 0; cursor: pointer;
-  }
-  .op-back-btn:hover { color: #D4A820; }
-  .op-chart-hint { font-size: 0.7rem; color: rgba(243,239,234,0.22); margin-top: 10px; }
+  .op-back-btn { display: flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ds-papel); background: none; border: none; padding: 0; cursor: pointer; }
+  .op-chart-hint { font-family: var(--f-mono); font-size: 0.68rem; color: var(--ds-cinza); margin-top: 12px; }
 
-  /* Navegação de semana dentro do drill-down diário */
+  /* Semana no drill-down diário */
   .op-week-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 20px; }
-  .op-week-label { font-size: 1.05rem; font-weight: 800; color: #F3EFEA; min-width: 220px; text-align: center; font-variant-numeric: tabular-nums; }
+  .op-week-label { font-family: var(--f-mono); font-size: 0.9rem; font-weight: 600; min-width: 220px; text-align: center; font-variant-numeric: tabular-nums; }
   .op-week-arrow {
-    width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+    width: 34px; height: 34px; border-radius: 0; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(243,239,234,0.05); border: 1px solid rgba(243,239,234,0.1);
-    color: rgba(243,239,234,0.6); cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    background: none; border: 2px solid rgba(237,230,214,0.3); color: var(--ds-papel); cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
   }
-  .op-week-arrow:hover:not(:disabled) { background: rgba(212,168,32,0.1); border-color: rgba(212,168,32,0.3); color: #D4A820; }
   .op-week-arrow:disabled { opacity: 0.25; cursor: default; }
 
-  /* Row */
   /* minmax(0, 1fr): com 1fr a coluna crescia até a largura mínima da fileira de
      cartões e a página ganhava rolagem horizontal; assim a fileira rola por dentro */
-  .op-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+  .op-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; }
   .op-row.full { grid-template-columns: minmax(0, 1fr); }
 
-  /* Panels */
-  .op-panel {
-    background: linear-gradient(165deg, #141210 0%, #100E0B 55%);
-    border: 1px solid rgba(243,239,234,0.07);
-    border-radius: 16px;
-    padding: 20px 22px;
-    overflow: hidden;
-    position: relative;
-  }
-  .op-panel::before {
-    content: '';
-    position: absolute; top: 0; left: 20px; right: 20px; height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(243,239,234,0.14), transparent);
-  }
-  .op-panel-head {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 18px;
-  }
-  .op-panel-title { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(243,239,234,0.35); }
+  /* Seção: régua em cima, sem caixa */
+  .op-panel { border-top: 2px solid var(--ds-papel); padding-top: 14px; position: relative; min-width: 0; }
+  .op-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .op-panel-title { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-cinza); }
 
-  /* Empty state */
-  .op-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px 16px; gap: 6px; min-height: 120px; }
-  .op-empty-icon { font-size: 1.5rem; opacity: 0.25; margin-bottom: 2px; }
-  .op-empty-title { font-size: 0.84rem; font-weight: 700; color: rgba(243,239,234,0.5); }
-  .op-empty-sub { font-size: 0.74rem; color: rgba(243,239,234,0.28); max-width: 240px; line-height: 1.5; }
+  /* Vazio */
+  .op-empty { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 0; gap: 6px; }
+  .op-empty-icon { display: none; }
+  .op-empty-title { font-family: var(--f-titulo); font-size: 1.2rem; text-transform: uppercase; }
+  .op-empty-sub { font-family: var(--f-mono); font-size: 0.74rem; color: var(--ds-cinza); max-width: 320px; line-height: 1.6; }
 
-  /* Gráfico de linha — original: linha + gradiente, pontos clicáveis */
+  /* Gráfico */
   .op-line-wrap { display: flex; flex-direction: column; }
-  .op-chart-labels { display: flex; justify-content: space-between; margin-top: 6px; }
-  .op-chart-label { font-size: 0.62rem; color: rgba(243,239,234,0.2); font-variant-numeric: tabular-nums; }
-  .op-chart-label.current { color: #F0C840; font-weight: 700; }
+  .op-chart-labels { display: flex; justify-content: space-between; margin-top: 8px; }
+  .op-chart-label { font-family: var(--f-mono); font-size: 0.62rem; color: var(--ds-cinza); font-variant-numeric: tabular-nums; text-transform: uppercase; }
+  .op-chart-label.current { color: var(--ds-ouro); font-weight: 600; }
 
-  /* Categorias — linha simples, sem cartão/pílula por item */
-  .op-cats { display: flex; flex-wrap: wrap; column-gap: 22px; row-gap: 10px; padding-top: 14px; border-top: 1px solid rgba(243,239,234,0.06); }
-  .op-cat-chip { display: flex; align-items: center; gap: 7px; }
-  .op-cat-dot { width: 6px; height: 6px; border-radius: 2px; flex-shrink: 0; }
-  .op-cat-name { font-size: 0.78rem; color: rgba(243,239,234,0.5); }
-  .op-cat-val  { font-size: 0.78rem; font-weight: 700; color: rgba(243,239,234,0.9); font-variant-numeric: tabular-nums; }
+  /* Categorias */
+  .op-cats { display: flex; flex-wrap: wrap; column-gap: 24px; row-gap: 10px; padding-top: 14px; margin-top: 4px; border-top: 1px dashed rgba(237,230,214,0.2); }
+  .op-cat-chip { display: flex; align-items: center; gap: 8px; }
+  .op-cat-dot { width: 8px; height: 8px; border-radius: 0; flex-shrink: 0; }
+  .op-cat-name { font-family: var(--f-mono); font-size: 0.74rem; color: var(--ds-cinza); }
+  .op-cat-val  { font-family: var(--f-mono); font-size: 0.74rem; font-weight: 600; color: var(--ds-papel); font-variant-numeric: tabular-nums; }
 
   /* Metas */
-  .op-goals { display: flex; flex-direction: column; gap: 16px; }
-  .op-goal-row { display: flex; flex-direction: column; gap: 6px; }
-  .op-goal-top { display: flex; justify-content: space-between; align-items: center; }
-  .op-goal-name { font-size: 0.82rem; font-weight: 600; color: #F3EFEA; }
-  .op-goal-pct  { font-size: 0.72rem; font-weight: 800; color: #D4A820; }
-  .op-goal-track { height: 6px; background: rgba(243,239,234,0.07); border-radius: 3px; overflow: hidden; }
-  .op-goal-fill  { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #D4A820, #F0C840); transition: width 0.6s ease; }
-  .op-goal-sub   { font-size: 0.68rem; color: rgba(243,239,234,0.22); font-variant-numeric: tabular-nums; }
+  .op-goals { display: flex; flex-direction: column; gap: 18px; }
+  .op-goal-row { display: flex; flex-direction: column; gap: 7px; }
+  .op-goal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .op-goal-name { font-size: 0.9rem; font-weight: 600; }
+  .op-goal-pct  { font-family: var(--f-mono); font-size: 0.74rem; font-weight: 600; color: var(--ds-ouro); }
+  .op-goal-track { height: 8px; background: rgba(237,230,214,0.1); border-radius: 0; overflow: hidden; }
+  .op-goal-fill  { height: 100%; border-radius: 0; background: var(--ds-ouro); transition: width 0.6s ease; }
+  .op-goal-sub   { font-family: var(--f-mono); font-size: 0.68rem; color: var(--ds-cinza); font-variant-numeric: tabular-nums; }
 
-  /* Transações */
+  /* Movimentações */
   .op-txn-list { display: flex; flex-direction: column; }
-  .op-txn-row {
-    display: flex; align-items: center; gap: 14px;
-    padding: 11px 0;
-    border-bottom: 1px solid rgba(243,239,234,0.05);
-  }
+  .op-txn-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(237,230,214,0.1); }
   .op-txn-row:last-child { border-bottom: none; }
   .op-txn-arrow { flex-shrink: 0; display: flex; }
   .op-txn-arrow.in  { color: #2EC8A4; }
-  .op-txn-arrow.out { color: rgba(243,239,234,0.3); }
+  .op-txn-arrow.out { color: var(--ds-cinza); }
   .op-txn-info { flex: 1; min-width: 0; }
-  .op-txn-desc { font-size: 0.83rem; font-weight: 600; color: #F3EFEA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .op-txn-date { font-size: 0.68rem; color: rgba(243,239,234,0.25); margin-top: 1px; }
-  .op-txn-val  { font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .op-txn-desc { font-size: 0.88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op-txn-date { font-family: var(--f-mono); font-size: 0.66rem; color: var(--ds-cinza); margin-top: 2px; }
+  .op-txn-val  { font-family: var(--f-mono); font-size: 0.86rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .op-txn-val.in  { color: #2EC8A4; }
-  .op-txn-val.out { color: rgba(243,239,234,0.7); }
+  .op-txn-val.out { color: var(--ds-papel); }
 
-  /* Cartões — layout copiado 1:1 da referência (Loftbank): nome+selo em cima
-     à esquerda, ícone contactless em cima à direita, número grande no meio,
-     disponível + bandeira embaixo. */
-  /* width: 0 + min-width: 100% — a fileira ocupa a largura do painel, mas a
-     largura mínima dela (os cartões lado a lado) não sobe pela cadeia de
-     contêineres: com 3+ cartões a PÁGINA ganhava rolagem horizontal; agora só
-     a fileira rola, por dentro. */
-  .op-cards-row { display: flex; gap: 16px; overflow-x: auto; padding: 2px 2px 10px; width: 0; min-width: 100%; }
-  .op-card-slot { min-width: 300px; flex: 1; max-width: 360px; }
+  /* Cartões: a carteira (CarteiraDeCartoes) traz o próprio visual */
 
-  .op-card-add {
-    min-width: 200px; flex: 0 0 auto;
-    aspect-ratio: 1.586 / 1;
-    border-radius: 18px;
-    border: 1.5px dashed rgba(243,239,234,0.16);
-    background: transparent;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    color: rgba(243,239,234,0.4);
-    font-family: inherit; font-size: 0.82rem; font-weight: 700;
-    cursor: pointer;
-    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  @media (hover: hover) {
+    .op-period-tab:not(.active):hover, .op-back-btn:hover { color: var(--ds-papel); }
+    .op-week-arrow:hover:not(:disabled) { border-color: var(--ds-ouro); color: var(--ds-ouro); }
+    .op-cta-btn:hover { background: var(--ds-papel); }
   }
-  .op-card-add:hover { border-color: rgba(212,168,32,0.5); color: #D4A820; background: rgba(212,168,32,0.04); }
-  .op-card-add-icon { font-size: 1.6rem; font-weight: 400; line-height: 1; }
 
-  /* Connect CTA */
-  .op-cta {
-    display: flex; align-items: center; justify-content: space-between; gap: 20px;
-    background: rgba(212,168,32,0.06);
-    border: 1px solid rgba(212,168,32,0.14);
-    border-radius: 14px; padding: 18px 22px;
-  }
-  .op-cta-text { font-size: 0.88rem; font-weight: 700; color: rgba(243,239,234,0.7); }
-  .op-cta-sub  { font-size: 0.72rem; color: rgba(243,239,234,0.28); margin-top: 3px; }
-  .op-cta-btn  { padding: 9px 18px; background: #D4A820; color: #0A0800; border: none; border-radius: 8px; font-family: inherit; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; transition: background 0.15s; flex-shrink: 0; }
-  .op-cta-btn:hover { background: #E8C030; }
+  /* Conectar banco */
+  .op-cta { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 2px solid var(--ds-papel); padding-top: 18px; }
+  .op-cta-text { font-family: var(--f-titulo); font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  .op-cta-sub  { font-family: var(--f-mono); font-size: 0.7rem; color: var(--ds-cinza); margin-top: 4px; }
+  .op-cta-btn  { padding: 11px 18px; background: var(--ds-ouro); color: var(--ds-preto); border: none; border-radius: 0; font-family: var(--f-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; white-space: nowrap; transition: background 0.15s; flex-shrink: 0; }
 
-  /* Skeleton */
-  .op-skel { background: rgba(243,239,234,0.05); border-radius: 14px; animation: op-pulse 1.4s ease-in-out infinite; }
-  @keyframes op-pulse { 0%,100%{opacity:0.35} 50%{opacity:0.7} }
+  /* Carregando */
+  .op-skel { background: rgba(237,230,214,0.06); border-radius: 0; animation: op-pulse 1.2s ease-in-out infinite; }
+  @keyframes op-pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
 
   @media (max-width: 1024px) {
     .op-row  { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 600px) {
-    .op { padding: 16px 14px 32px; }
+    .op { padding: 24px 16px 36px; gap: 32px; }
+    .op-cta { flex-direction: column; align-items: flex-start; }
+    .op-cta-btn { width: 100%; }
   }
 `;
 
@@ -448,7 +396,7 @@ export const OrganizarPage: React.FC = () => {
   const weekEnd = weekIdx * 7 + currentWeekDays.length;
 
   const displayGoals = hasRealGoals ? goals : (!hasRealGoals && demo ? DEMO_GOALS : []);
-  const displayCards: { bank_name?: string | null; brand?: string | null; level?: string | null; last4?: string | null; credit_limit?: number | null; available_credit_limit?: number | null; marketing_name?: string | null; primary_color?: string | null }[] =
+  const displayCards: { bank_name?: string | null; brand?: string | null; level?: string | null; last4?: string | null; credit_limit?: number | null; available_credit_limit?: number | null; marketing_name?: string | null; primary_color?: string | null; balance_close_date?: string | null; balance_due_date?: string | null }[] =
     hasRealCards ? realCards : (!hasRealCards && demo ? DEMO_CARDS : []);
 
   // "Resumo do mês" = o mês clicado no gráfico, ou o mais recente do extrato
@@ -471,6 +419,10 @@ export const OrganizarPage: React.FC = () => {
     <AppShell current="organizar">
       <style>{css}</style>
       <div className="op">
+        <header>
+          <div className="op-eyebrow">Organização</div>
+          <h1 className="op-title">Seu dinheiro, <em>em ordem.</em></h1>
+        </header>
 
         {/* ── Cartões ── */}
         {!loading && (
@@ -479,19 +431,15 @@ export const OrganizarPage: React.FC = () => {
               <span className="op-panel-title">Cartões</span>
             </div>
             {displayCards.length === 0 && (
-              <div className="op-empty" style={{ paddingBottom: 6 }}>
-                <div className="op-empty-icon">💳</div>
+              <div className="op-empty" style={{ paddingBottom: 14 }}>
                 <div className="op-empty-title">Nenhum cartão ainda</div>
                 <div className="op-empty-sub">Conecte seu banco ou cadastre um cartão na mão.</div>
               </div>
             )}
-            <div className="op-cards-row">
-              {displayCards.map((c, i) => <CardVisual key={i} card={c} />)}
-              <button type="button" className="op-card-add" onClick={() => navigate('/organizar/cartao/novo')}>
-                <span className="op-card-add-icon">+</span>
-                Adicionar cartão
-              </button>
-            </div>
+            <CarteiraDeCartoes
+              cartoes={displayCards.map(c => ({ ...c, nome: c.marketing_name, cor: c.primary_color }))}
+              onAdicionar={() => navegarComTransicao(navigate, '/organizar/cartao/novo')}
+            />
           </div>
         )}
 
