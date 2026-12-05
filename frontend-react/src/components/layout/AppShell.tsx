@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../api/auth';
 
-export type HiveTab = 'chat' | 'feed' | 'organizar' | 'connections' | 'goals' | 'home' | 'profile' | 'strategies'
+export type HiveTab = 'chat' | 'feed' | 'organizar' | 'ferramentas' | 'connections' | 'goals' | 'home' | 'profile' | 'strategies'
   // telas de ferramentas acessadas pelo Perfil
   | 'defesa' | 'direitos' | 'impostos' | 'wrapped' | 'planos' | 'widget';
 
@@ -277,6 +277,15 @@ const IconOrganizar = () => (
   </svg>
 );
 
+const IconFerramentas = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4"/>
+    <rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4"/>
+    <rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4"/>
+    <path d="M11.5 9v5M9 11.5h5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+  </svg>
+);
+
 const IconLogout = () => (
   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
     <path d="M5 2H3C2.45 2 2 2.45 2 3v8c0 .55.45 1 1 1h2M9 10l3-3-3-3M12 7H5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
@@ -287,6 +296,7 @@ const navItems = [
   { key: 'chat'      as HiveTab, label: 'Chat IA',      icon: <IconChat />,      path: '/chat'      },
   { key: 'feed'      as HiveTab, label: 'Oportunidades',icon: <IconFeed />,      path: '/feed'      },
   { key: 'organizar' as HiveTab, label: 'Organização',  icon: <IconOrganizar />, path: '/organizar' },
+  { key: 'ferramentas' as HiveTab, label: 'Ferramentas', icon: <IconFerramentas />, path: '/ferramentas' },
 ];
 
 export const AppShell: React.FC<AppShellProps> = ({ current, children, title, subtitle }) => {
