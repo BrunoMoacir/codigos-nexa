@@ -311,3 +311,70 @@ input, button, select, textarea { font-family: inherit; }
 
 .animate-fadeInUp { animation: fadeInUp 0.45s ease-out both; }
 .animate-fadeIn   { animation: fadeIn 0.35s ease-out both; }
+
+/* ─────────────────────────────────────────
+   Identidade Dossiê — o extrato que expõe o banco.
+   Papel creme sobre preto, borda grossa, sombra dura dourada, carimbos,
+   números em monoespaçada e títulos condensados. Sem cantos arredondados.
+───────────────────────────────────────── */
+:root {
+  --ds-preto:   #0B0A08;
+  --ds-papel:   #EDE6D6;
+  --ds-tinta:   #14110C;
+  --ds-ouro:    #D4A820;
+  --ds-apagado: #5E574C;   /* texto secundário sobre o papel (6,5:1) */
+  --ds-cinza:   #A8A091;   /* texto secundário sobre o preto */
+  --ds-vermelho:#B8321A;
+  --ds-ambar:   #8A5A00;
+  --ds-verde:   #1F7A5C;
+  --ds-azul:    #2A5FA0;
+  --ds-sombra:  6px 6px 0 var(--ds-ouro);
+  --f-titulo: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --f-mono:   'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --f-texto:  'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+}
+
+/* ── Transição entre páginas ──────────────────────────────────────────
+   Entrada (toda tela): a folha é "impressa" de cima para baixo enquanto
+   uma faixa dourada corre no topo. Só clip-path e opacidade — transform
+   no contêiner prenderia os elementos fixos (barra do chat) durante a
+   animação.
+   Saída (navegação pelo menu, via View Transitions): a folha anterior
+   sobe e some por cima da nova. O menu tem nome próprio e fica parado. */
+@keyframes ds-imprime {
+  from { clip-path: inset(0 0 100% 0); opacity: 0.2; }
+  35%  { opacity: 1; }
+  to   { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+@keyframes ds-faixa {
+  0%   { transform: scaleX(0); opacity: 1; }
+  60%  { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes ds-folha-sai {
+  to { opacity: 0; transform: translateY(-26px) rotate(0.5deg) scale(0.985); }
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+  animation: ds-folha-sai 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) { animation: none; }
+::view-transition-old(hs-menu),
+::view-transition-new(hs-menu) { animation: none; }
+
+/* Carteira de cartões: a troca do cartão da frente também usa View
+   Transitions, mas não é troca de página — a página só esmaece de leve e os
+   cartões (cada um com nome próprio) deslizam para o lugar. */
+@keyframes ds-some { to { opacity: 0; } }
+@keyframes ds-aparece { from { opacity: 0; } }
+html[data-transicao="carteira"]::view-transition-old(root) { z-index: auto; animation: ds-some 0.18s ease both; }
+html[data-transicao="carteira"]::view-transition-new(root) { animation: ds-aparece 0.18s ease both; }
+html[data-transicao="carteira"]::view-transition-group(*) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) { animation: none; }
+}
