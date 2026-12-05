@@ -16,6 +16,19 @@ const SlotLetter: React.FC<{ char: string; delay: number }> = ({ char, delay }) 
     const outer = outerRef.current;
     const track = trackRef.current;
     if (!outer || !track) return;
+    // A coluna assume a largura do símbolo mais largo que passa por ela ("%"
+    // na Anton é bem mais largo que "I") e o logo ficava "H  I  V  E". Fixa a
+    // largura na letra final — de novo quando a fonte terminar de carregar.
+    const ajustarLargura = () => {
+      const final = track.lastElementChild;
+      if (!final || typeof document.createRange !== 'function') return;
+      const faixa = document.createRange();
+      faixa.selectNodeContents(final);
+      const largura = typeof faixa.getBoundingClientRect === 'function' ? faixa.getBoundingClientRect().width : 0;
+      if (largura > 0) outer.style.width = `${Math.ceil(largura)}px`;
+    };
+    ajustarLargura();
+    document.fonts?.ready.then(ajustarLargura).catch(() => {});
     // Começa invisible — nenhum char fica estático antes do spin
     outer.style.opacity = '0';
     const tid = setTimeout(() => {
@@ -215,27 +228,22 @@ const HoneycombCanvas: React.FC = () => {
 };
 
 // ─── CSS ─────────────────────────────────────────────────────────────────────
+/* Identidade Dossiê (tokens em styles/globals.css). O fundo fica como
+   estava — a colmeia revelada pelo mouse, a marca d'água e o anel em
+   camadas; o que muda é a frente: títulos em Anton, o formulário numa ficha
+   de papel com sombra dura, campos retos e rótulos em monoespaçada. */
 const css = `
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   .lp-root {
-    font-family: 'Satoshi', system-ui, sans-serif;
+    font-family: var(--f-texto);
     min-height: 100vh;
     background: #000;
-    color: #F3EFEA;
+    color: var(--ds-papel);
     position: relative;
     overflow: hidden;
   }
 
-  /* ── Shimmer animation ── */
-  @keyframes shimmer {
-    0%   { background-position: 200% center; }
-    100% { background-position: -200% center; }
-  }
-  @keyframes scramble-cursor {
-    0%,100% { opacity: 1; }
-    50%      { opacity: 0; }
-  }
   @keyframes lp-fadeUp {
     from { opacity: 0; transform: translateY(22px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -256,16 +264,17 @@ const css = `
   }
   html[data-hive-mouse] .lp-camadas { opacity: 1; transition-duration: 0.5s; }
 
-  /* ── Marca d'água HIVE enorme — une as duas colunas ── */
+  /* Marca d'água HIVE enorme, em Anton vazado */
   .lp-wm {
     position: fixed;
     left: 50%; top: 50%;
     transform: translate(-50%, -50%);
-    font-size: min(52vw, 520px);
-    font-weight: 900;
-    letter-spacing: -0.06em;
+    font-family: var(--f-titulo);
+    font-size: min(56vw, 600px);
+    font-weight: 400;
+    letter-spacing: 0.02em;
     color: transparent;
-    -webkit-text-stroke: 1px rgba(212,168,32,0.16);
+    -webkit-text-stroke: 1px rgba(212,168,32,0.18);
     pointer-events: none;
     z-index: 0;
     user-select: none;
@@ -273,7 +282,7 @@ const css = `
     white-space: nowrap;
   }
 
-  /* ── Anel pulsante atrás do form ── */
+  /* Anel pulsante atrás do formulário */
   .lp-ring {
     position: fixed;
     width: 520px; height: 520px;
@@ -307,34 +316,6 @@ const css = `
     margin: 0 auto;
   }
 
-  /* Linha vertical de conexão entre os dois lados */
-  .lp-divider {
-    position: absolute;
-    left: calc(50% + 20px);
-    top: 12%;
-    height: 76%;
-    width: 1px;
-    background: linear-gradient(to bottom,
-      transparent 0%,
-      rgba(212,168,32,0.2) 25%,
-      rgba(212,168,32,0.2) 75%,
-      transparent 100%
-    );
-    z-index: 2;
-    pointer-events: none;
-  }
-  /* Nó dourado no meio da linha */
-  .lp-divider::after {
-    content: '';
-    position: absolute;
-    left: 50%; top: 50%;
-    transform: translate(-50%,-50%);
-    width: 5px; height: 5px;
-    border-radius: 50%;
-    background: #D4A820;
-    box-shadow: 0 0 10px rgba(212,168,32,0.6);
-  }
-
   /* ── ESQUERDO ── */
   .lp-left {
     display: flex;
@@ -345,81 +326,59 @@ const css = `
     animation: lp-fadeUp 0.7s cubic-bezier(.16,1,.3,1) both;
   }
 
-  /* Logo com shimmer */
-  .lp-logo {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
+  .lp-logo { display: flex; align-items: center; gap: 14px; }
   .lp-logo-word {
-    font-size: 2.2rem;
-    font-weight: 900;
-    letter-spacing: 0.03em;
-    color: #D4A820;
+    font-family: var(--f-titulo);
+    font-size: 2.4rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ds-papel);
     font-variant-numeric: tabular-nums;
     line-height: 1;
     display: inline-flex;
     align-items: flex-start;
-    gap: 0;
+    gap: 0.06em;
   }
 
   .lp-hero { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 
   .lp-headline {
-    font-size: clamp(3.8rem, 6vw, 6.5rem);
-    font-weight: 900;
-    line-height: 0.9;
-    letter-spacing: -0.05em;
+    font-family: var(--f-titulo);
+    font-size: clamp(4rem, 7vw, 7rem);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
-    color: #F3EFEA;
-    margin-bottom: 32px;
+    color: var(--ds-papel);
+    margin-bottom: 28px;
   }
-
-  /* "FILTRO." com shimmer de ouro */
+  /* "FILTRO." no bloco dourado, como "CONTA." no feed */
   .lp-headline em {
     font-style: normal;
-    display: block;
-    background: linear-gradient(100deg, #C89010 0%, #F8E060 30%, #D4A820 55%, #F8E060 78%, #C89010 100%);
-    background-size: 400% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: shimmer 3.5s linear infinite;
-    position: relative;
-    width: fit-content;
+    display: inline-block;
+    line-height: 1.02;
+    margin-top: 0.06em;
+    background: var(--ds-ouro);
+    color: var(--ds-preto);
+    padding: 0 0.12em;
   }
 
   .lp-sub {
-    font-size: 0.95rem;
-    font-weight: 400;
-    line-height: 1.8;
-    color: rgba(243,239,234,0.68);
-    max-width: 340px;
-  }
-
-  .lp-tags {
-    display: flex;
-    gap: 8px;
-    margin-top: 28px;
-  }
-  .lp-tag {
-    font-size: 0.63rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: rgba(243,239,234,0.3);
-    border: 1px solid rgba(243,239,234,0.1);
-    border-radius: 20px;
-    padding: 4px 10px;
+    font-family: var(--f-mono);
+    font-size: 0.84rem;
+    line-height: 1.75;
+    color: var(--ds-cinza);
+    max-width: 380px;
   }
 
   .lp-footer {
-    font-size: 0.72rem;
-    color: rgba(243,239,234,0.48);
+    font-family: var(--f-mono);
+    font-size: 0.68rem;
+    color: var(--ds-cinza);
     letter-spacing: 0.04em;
   }
 
-  /* ── DIREITO ── */
+  /* ── DIREITO — a ficha de acesso ── */
   .lp-right {
     display: flex;
     flex-direction: column;
@@ -427,170 +386,133 @@ const css = `
     justify-content: center;
     animation: lp-fadeUp 0.7s cubic-bezier(.16,1,.3,1) 0.12s both;
   }
-  .lp-right-inner {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .lp-help-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 10px;
-  }
+  .lp-right-inner { width: 100%; display: flex; flex-direction: column; align-items: stretch; }
+  .lp-help-row { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 
   .lp-card {
     width: 100%;
-    background: rgba(16, 13, 9, 0.94);
-    border: 1px solid rgba(212,168,32,0.28);
-    border-radius: 20px;
-    padding: 28px 30px 26px;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 0 0 1px rgba(212,168,32,0.06), 0 8px 40px rgba(0,0,0,0.5), 0 0 60px rgba(212,168,32,0.04);
-  }
-  /* Linha dourada topo — mais visível */
-  .lp-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 8%; right: 8%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(212,168,32,0.85), transparent);
-    border-radius: 0 0 2px 2px;
+    background: var(--ds-papel);
+    color: var(--ds-tinta);
+    padding: 28px 28px 24px;
+    box-shadow: var(--ds-sombra);
   }
 
   .lp-card-title {
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: #F3EFEA;
-    letter-spacing: -0.025em;
-    margin-bottom: 4px;
+    font-family: var(--f-titulo);
+    font-size: 1.8rem;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    margin-bottom: 8px;
   }
   .lp-card-sub {
-    font-size: 0.78rem;
-    color: rgba(243,239,234,0.45);
-    margin-bottom: 18px;
-    font-weight: 400;
+    font-family: var(--f-mono);
+    font-size: 0.74rem;
+    color: var(--ds-apagado);
+    margin-bottom: 22px;
   }
 
-  .lp-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+  .lp-fields { display: flex; flex-direction: column; gap: 16px; margin-bottom: 22px; }
   .lp-field-label {
     display: block;
-    font-size: 0.65rem;
-    font-weight: 700;
+    font-family: var(--f-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: rgba(243,239,234,0.5);
-    margin-bottom: 7px;
+    color: var(--ds-apagado);
+    margin-bottom: 6px;
   }
   .lp-input {
     width: 100%;
-    padding: 12px 16px;
-    background: rgba(243,239,234,0.04);
-    color: #F3EFEA;
-    border: 1px solid rgba(243,239,234,0.1);
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 0.9rem;
+    padding: 12px 14px;
+    background: #F7F2E7;
+    color: var(--ds-tinta);
+    border: 2px solid var(--ds-tinta);
+    border-radius: 0;
+    font-family: var(--f-mono);
+    font-size: 0.88rem;
     outline: none;
-    transition: border-color 0.15s, background 0.15s;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .lp-input::placeholder { color: rgba(243,239,234,0.25); }
-  .lp-input:focus { border-color: rgba(212,168,32,0.5); background: rgba(212,168,32,0.03); }
-  .lp-input.err { border-color: rgba(240,122,100,0.55); background: rgba(240,122,100,0.04); }
-  /* Navegador pinta autofill de branco por padrão — força manter o escuro */
+  .lp-input::placeholder { color: #8A8274; }
+  .lp-input:focus { border-color: var(--ds-ouro); box-shadow: 3px 3px 0 var(--ds-ouro); }
+  .lp-input.err { border-color: var(--ds-vermelho); }
+  /* Autofill do navegador pintava o campo de branco/azul — fica no papel */
   .lp-input:-webkit-autofill,
   .lp-input:-webkit-autofill:hover,
   .lp-input:-webkit-autofill:focus,
   .lp-input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 100px #171310 inset !important;
-    -webkit-text-fill-color: #F3EFEA !important;
-    caret-color: #F3EFEA;
+    -webkit-box-shadow: 0 0 0 100px #F7F2E7 inset !important;
+    -webkit-text-fill-color: var(--ds-tinta) !important;
+    caret-color: var(--ds-tinta);
     transition: background-color 9999s ease-in-out 0s;
   }
   .lp-field-err {
-    font-size: 0.7rem;
-    color: #F07A64;
-    margin-top: 5px;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 5px;
+    font-family: var(--f-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--ds-vermelho);
+    margin-top: 6px;
   }
-  .lp-field-err::before { content: none; }
 
   .lp-btn {
     width: 100%;
     padding: 14px;
-    background: linear-gradient(135deg, #C89010, #D4A820, #E8C030);
-    background-size: 200% auto;
-    color: #0A0800;
+    background: var(--ds-tinta);
+    color: var(--ds-papel);
     border: none;
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 900;
+    border-radius: 0;
+    font-family: var(--f-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: background-position 0.3s, transform 0.12s, box-shadow 0.2s;
-    margin-bottom: 14px;
-    box-shadow: 0 4px 20px rgba(212,168,32,0.2);
+    transition: background 0.15s, color 0.15s;
   }
-  .lp-btn:hover:not(:disabled) {
-    background-position: right center;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 28px rgba(212,168,32,0.35);
-  }
-  .lp-btn:active:not(:disabled) { transform: translateY(0); }
-  .lp-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .lp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .lp-btn:focus-visible, .lp-btn-register:focus-visible, .lp-help-link:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 3px; }
 
-  .lp-note {
-    text-align: center;
-    font-size: 0.75rem;
-    color: rgba(243,239,234,0.45);
-    line-height: 1.65;
-  }
-  .lp-separator { height: 1px; background: rgba(243,239,234,0.07); margin: 18px 0; }
+  .lp-separator { border-top: 2px dashed rgba(20,17,12,0.25); margin: 20px 0 16px; }
 
   .lp-help-link {
-    font-size: 0.82rem;
-    color: rgba(243,239,234,0.7);
+    font-family: var(--f-mono);
+    font-size: 0.74rem;
+    color: var(--ds-cinza);
     text-decoration: none;
-    font-weight: 600;
     transition: color 0.15s;
     white-space: nowrap;
   }
-  .lp-help-link:hover { color: #D4A820; }
 
   .lp-btn-register {
     display: block;
-    width: 100%;
-    padding: 13px;
-    background: transparent;
-    color: #D4A820;
-    border: 1px solid rgba(212,168,32,0.22);
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
     text-align: center;
-    text-decoration: none;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
+    font-family: var(--f-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ds-tinta);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
   }
-  .lp-btn-register:hover {
-    border-color: rgba(212,168,32,0.5);
-    background: rgba(212,168,32,0.06);
+
+  @media (hover: hover) {
+    .lp-btn:hover:not(:disabled) { background: var(--ds-ouro); color: var(--ds-preto); }
+    .lp-help-link:hover { color: var(--ds-ouro); }
+    .lp-btn-register:hover { text-decoration-color: var(--ds-ouro); }
   }
 
   @media (max-width: 860px) {
-    .lp-layout { grid-template-columns: 1fr; padding: 36px 24px 48px; gap: 44px; max-width: none; }
+    .lp-layout { grid-template-columns: 1fr; padding: 36px 20px 48px; gap: 40px; max-width: none; }
     .lp-left { min-height: auto; padding-right: 0; gap: 28px; justify-content: flex-start; }
-    .lp-divider, .lp-ring { display: none; }
-    .lp-headline { font-size: clamp(3rem, 12vw, 4.2rem); }
+    .lp-ring { display: none; }
+    .lp-headline { font-size: clamp(3.2rem, 15vw, 4.6rem); }
     .lp-right { justify-content: stretch; }
+    .lp-help-row { justify-content: flex-start; }
   }
 `;
 
@@ -698,14 +620,15 @@ export const LoginPage: React.FC = () => {
                 <a href="/contact" className="lp-help-link">Precisa de ajuda?</a>
               </div>
               <div className="lp-card">
-                <div className="lp-card-title">Acesso ao painel</div>
+                <h2 className="lp-card-title">Acesso ao painel</h2>
                 <div className="lp-card-sub">Entre com seus dados para continuar.</div>
 
                 <form onSubmit={handleLogin}>
                   <div className="lp-fields">
                     <div>
-                      <label className="lp-field-label">E-mail</label>
+                      <label className="lp-field-label" htmlFor="lp-email">E-mail</label>
                       <input
+                        id="lp-email"
                         className={`lp-input${errs.email ? ' err' : ''}`}
                         type="email" placeholder="seu@email.com"
                         value={loginEmail}
@@ -715,8 +638,9 @@ export const LoginPage: React.FC = () => {
                       {errs.email && <div className="lp-field-err">Preencha o e-mail</div>}
                     </div>
                     <div>
-                      <label className="lp-field-label">Senha</label>
+                      <label className="lp-field-label" htmlFor="lp-senha">Senha</label>
                       <input
+                        id="lp-senha"
                         className={`lp-input${errs.password ? ' err' : ''}`}
                         type="password" placeholder="••••••••"
                         value={loginPassword}
@@ -732,7 +656,7 @@ export const LoginPage: React.FC = () => {
                 </form>
 
                 <div className="lp-separator" />
-                <Link to="/register" className="lp-btn-register">Criar uma conta</Link>
+                <Link to="/register" className="lp-btn-register">Criar uma conta →</Link>
               </div>
             </div>
           </div>
