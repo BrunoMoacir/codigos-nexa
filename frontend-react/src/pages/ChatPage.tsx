@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { nexaApi } from '../api/nexa';
 import type { ChatHistoryItem, ChatSessionItem } from '../api/types';
@@ -306,6 +307,13 @@ export const ChatPage: React.FC = () => {
   const firstName = userName.includes('@') ? userName.split('@')[0] : userName.split(' ')[0];
 
   const sessionKey = useMemo(() => `hive-session:${userId || 'anon'}`, [userId]);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Pergunta vinda da aba Ferramentas: abre conversa nova e manda ao agente.
+  const perguntaDaFerramenta = (location.state as { pergunta?: unknown } | null)?.pergunta;
+  const perguntaInicial = typeof perguntaDaFerramenta === 'string' && perguntaDaFerramenta.trim()
+    ? perguntaDaFerramenta.trim() : null;
+  const perguntaEnviadaRef = useRef(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -325,6 +333,7 @@ export const ChatPage: React.FC = () => {
   const [waveLevels, setWaveLevels] = useState<number[]>(() => Array(WAVE_BARS).fill(0.08));
   const [showSessions, setShowSessions] = useState(false);
   const [sessionId, setSessionId] = useState(() => {
+    if (perguntaInicial) return newSessionId();
     try { return localStorage.getItem(sessionKey) || newSessionId(); }
     catch { return newSessionId(); }
   });
@@ -421,6 +430,21 @@ export const ChatPage: React.FC = () => {
     if (textareaRef.current) textareaRef.current.style.height = 'auto';
     if (msg) chatMutation.mutate(msg);
   }, [input, imagePreview, chatMutation]);
+
+  // Manda a pergunta da ferramenta depois que o histórico (vazio) da conversa
+  // nova chegou — antes, a resposta do servidor apagaria a mensagem da tela.
+  // O estado da navegação é limpo na hora: recarregar a página não reenvia.
+  useEffect(() => {
+    if (!perguntaInicial || perguntaEnviadaRef.current) return;
+    if (userId && !historyQuery.isFetched) return;
+    const envio = window.setTimeout(() => {
+      if (perguntaEnviadaRef.current) return;
+      perguntaEnviadaRef.current = true;
+      navigate(location.pathname, { replace: true, state: null });
+      send(perguntaInicial);
+    }, 0);
+    return () => window.clearTimeout(envio);
+  }, [perguntaInicial, userId, historyQuery.isFetched, navigate, location.pathname, send]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
