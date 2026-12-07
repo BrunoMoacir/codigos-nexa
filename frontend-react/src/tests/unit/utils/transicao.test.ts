@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { atualizarComTransicao, navegarComTransicao } from '../../../utils/transicao';
 
-type Doc = Document & { startViewTransition?: (cb: () => void) => unknown };
+// O DOM tipa startViewTransition com um ViewTransition completo; o dublê só
+// precisa do que o código usa (chamar o callback e, às vezes, `finished`).
+type Doc = { startViewTransition?: unknown };
 
 afterEach(() => {
-  delete (document as Doc).startViewTransition;
+  delete (document as unknown as Doc).startViewTransition;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -24,7 +26,7 @@ describe('navegarComTransicao', () => {
     movimentoReduzido(false);
     const navigate = vi.fn();
     const transicao = vi.fn((cb: () => void) => cb());
-    (document as Doc).startViewTransition = transicao;
+    (document as unknown as Doc).startViewTransition = transicao;
 
     navegarComTransicao(navigate, '/chat', { state: { pergunta: 'oi' } });
 
@@ -36,7 +38,7 @@ describe('navegarComTransicao', () => {
     movimentoReduzido(true);
     const navigate = vi.fn();
     const transicao = vi.fn();
-    (document as Doc).startViewTransition = transicao;
+    (document as unknown as Doc).startViewTransition = transicao;
 
     navegarComTransicao(navigate, '/feed');
 
@@ -51,7 +53,7 @@ describe('atualizarComTransicao', () => {
     let durante: string | undefined;
     let terminar!: () => void;
     const finished = new Promise<void>(r => { terminar = r; });
-    (document as Doc).startViewTransition = vi.fn((cb: () => void) => { durante = document.documentElement.dataset.transicao; cb(); return { finished }; });
+    (document as unknown as Doc).startViewTransition = vi.fn((cb: () => void) => { durante = document.documentElement.dataset.transicao; cb(); return { finished }; });
     const atualizar = vi.fn();
 
     atualizarComTransicao('carteira', atualizar);
