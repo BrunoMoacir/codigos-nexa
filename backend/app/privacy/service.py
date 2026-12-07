@@ -171,11 +171,33 @@ def export_user_data(user_id: str) -> dict:
                         # nunca exportar hash de senha
                         for r in records:
                             r.pop("hashed_password", None)
+                    _decifrar_registros(table, records)
                     export["data"][table] = records
             except Exception as exc:
                 logger.debug("[Privacy] export %s indisponível: %s", table, exc)
 
     return export
+
+
+def _decifrar_registros(table: str, records: list[dict]) -> None:
+    """
+    A portabilidade entrega o dado LEGÍVEL ao titular. O export lê por SQL
+    cru, que não passa pelo tipo `TextoCifrado` do ORM: sem isto, telefone e
+    conversas sairiam como `enc:v1:...`.
+    """
+    from app.core.cifra import COLUNAS_CIFRADAS, ErroDeCifra, decifrar
+
+    for (tabela, coluna), contexto in COLUNAS_CIFRADAS.items():
+        if tabela != table:
+            continue
+        for r in records:
+            if coluna not in r:
+                continue
+            try:
+                r[coluna] = decifrar(r[coluna], contexto)
+            except ErroDeCifra:
+                logger.error("[Privacy] export: %s.%s não decifrou (chave ausente?)", tabela, coluna)
+                r[coluna] = "[cifrado — chave indisponível no servidor]"
 
 
 def erase_user_data(user_id: str) -> ErasureResult:

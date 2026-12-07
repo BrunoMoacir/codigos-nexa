@@ -1,6 +1,7 @@
 # app/models/user.py
 from sqlalchemy import Column, String, DateTime, Boolean
 from sqlalchemy.sql import func
+from app.core.cifra import TextoCifrado
 from app.core.database import Base
 
 class User(Base):
@@ -24,5 +25,7 @@ class User(Base):
     # Telefone com DDI, só dígitos (opcional) e o instante do aceite dos
     # termos de uso e da política de privacidade — o registro do
     # consentimento que o cadastro passou a exigir.
-    phone = Column(String(20), nullable=True)
+    # Cifrado em repouso (app/core/cifra.py): a coluna é TEXT desde a
+    # migração 7c3e9b1d5a20, porque o valor cifrado não cabia em 20.
+    phone = Column(TextoCifrado("users.phone"), nullable=True)
     terms_accepted_at = Column(DateTime(timezone=True), nullable=True)

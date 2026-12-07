@@ -1,6 +1,7 @@
 import apiClient from './client';
 import { session } from './session';
 import type { LoginResponse, RegisterRequest, RegisterResponse } from './types';
+import { cabecalhoAntiRobo } from '../hooks/useAntiRobo';
 
 /**
  * Autenticação real contra o backend.
@@ -29,9 +30,11 @@ export async function login(email: string, password: string): Promise<LoginRespo
 }
 
 /** Cria a conta e já entra nela — o /register não devolve tokens. */
-export async function register(payload: RegisterRequest): Promise<RegisterResponse> {
+export async function register(payload: RegisterRequest, tokenAntiRobo: string | null = null): Promise<RegisterResponse> {
   const corpo = { ...payload, email: normalizarEmail(payload.email) };
-  const { data } = await apiClient.post<RegisterResponse>('/auth/register', corpo);
+  const { data } = await apiClient.post<RegisterResponse>('/auth/register', corpo, {
+    headers: cabecalhoAntiRobo(tokenAntiRobo),
+  });
   await login(corpo.email, payload.password);
   return data;
 }
@@ -90,8 +93,10 @@ export async function logoutAll(): Promise<void> {
   }
 }
 
-export async function forgotPassword(email: string): Promise<void> {
-  await apiClient.post('/auth/forgot-password', { email: normalizarEmail(email) });
+export async function forgotPassword(email: string, tokenAntiRobo: string | null = null): Promise<void> {
+  await apiClient.post('/auth/forgot-password', { email: normalizarEmail(email) }, {
+    headers: cabecalhoAntiRobo(tokenAntiRobo),
+  });
 }
 
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
@@ -102,8 +107,10 @@ export async function verifyEmail(token: string): Promise<void> {
   await apiClient.post('/auth/verify-email', { token });
 }
 
-export async function resendVerification(email: string): Promise<void> {
-  await apiClient.post('/auth/resend-verification', { email: normalizarEmail(email) });
+export async function resendVerification(email: string, tokenAntiRobo: string | null = null): Promise<void> {
+  await apiClient.post('/auth/resend-verification', { email: normalizarEmail(email) }, {
+    headers: cabecalhoAntiRobo(tokenAntiRobo),
+  });
 }
 
 export const isAuthenticated = (): boolean => session.isActive;

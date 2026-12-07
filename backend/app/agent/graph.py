@@ -715,7 +715,6 @@ def _postgres_checkpointer():
     `setup()` cria as tabelas de checkpoint e é idempotente.
     """
     try:
-        from langgraph.checkpoint.postgres import PostgresSaver
         from psycopg.rows import dict_row
         from psycopg_pool import ConnectionPool
 
@@ -732,7 +731,11 @@ def _postgres_checkpointer():
             timeout=5.0,
             kwargs={"autocommit": True, "row_factory": dict_row},
         )
-        saver = PostgresSaver(pool)
+        # Conversas cifradas em repouso (blobs, writes e metadata.writes) —
+        # ver app/agent/checkpoint_cifrado.py
+        from app.agent.checkpoint_cifrado import criar_postgres_saver
+
+        saver = criar_postgres_saver(pool)
         saver.setup()
         return saver
     except Exception as exc:

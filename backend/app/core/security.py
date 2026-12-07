@@ -257,6 +257,16 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # Daqui em diante, toda transação desta requisição só enxerga as linhas
+    # deste usuário (RLS). Esta função é `async` de propósito: roda no
+    # contexto da própria requisição, e o valor chega a tudo que vem depois
+    # — dependências, handler, sessões abertas pelos serviços. A transação
+    # que a leitura do usuário acima já abriu recebe o valor agora.
+    from app.core import rls
+
+    rls.definir_usuario(token_data.user_id)
+    rls.aplicar_na_sessao(db)
+
     return token_data.user_id
 
 

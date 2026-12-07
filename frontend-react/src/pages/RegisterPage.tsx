@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { API_BASE_URL } from '../api/client';
+import { cabecalhoAntiRobo, useAntiRobo } from '../hooks/useAntiRobo';
 
 // ─── Utils ───────────────────────────────────────────────────────────────────
 const fmtCPF = (v: string) => {
@@ -631,6 +632,7 @@ export const RegisterPage: React.FC = () => {
   const [emailTaken, setEmailTaken] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const antiRobo = useAntiRobo('register');
 
   // Step 2
   const [pickedBanks, setPickedBanks] = useState<string[]>([]);
@@ -690,9 +692,10 @@ export const RegisterPage: React.FC = () => {
     setLoading(true);
     try {
       // Registrar
+      const tokenAntiRobo = await antiRobo.aguardarToken();
       const res = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...cabecalhoAntiRobo(tokenAntiRobo) },
         // accepted_terms: o backend exige o aceite e grava o instante (LGPD); só
         // chega aqui com os dois termos marcados. Telefone vai só os dígitos.
         body: JSON.stringify({
@@ -703,6 +706,7 @@ export const RegisterPage: React.FC = () => {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         toast.error(data.detail || 'Erro ao criar conta. Tente novamente.');
+        antiRobo.resetar(); // o token é de uso único
         return;
       }
 
@@ -942,6 +946,11 @@ export const RegisterPage: React.FC = () => {
                       <div className="rp-field-err" style={{ marginBottom: 10 }}>
                         Aceite os termos para continuar
                       </div>
+                    )}
+
+                    {antiRobo.ativo && <div ref={antiRobo.ref} />}
+                    {antiRobo.erro && (
+                      <div className="rp-field-err" style={{ marginBottom: 10 }}>{antiRobo.erro}</div>
                     )}
 
                     <button className="rp-btn" style={{ marginTop: 14 }} onClick={handleStep3} disabled={loading}>
