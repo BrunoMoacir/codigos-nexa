@@ -79,11 +79,18 @@ def badges(user_id: str) -> list[dict]:
 
 
 def chat_history(user_id: str) -> list[dict]:
-    return _rows(
+    from app.core.cifra import decifrar
+
+    # SQL cru não passa pelo TextoCifrado do ORM: o conteúdo vem cifrado
+    # quando DATA_ENCRYPTION_KEYS está configurada (app/core/cifra.py).
+    linhas = _rows(
         "SELECT role, content, created_at FROM chat_messages"
         " WHERE user_id = :uid ORDER BY created_at",
         {"uid": user_id},
     )
+    for linha in linhas:
+        linha["content"] = decifrar(linha.get("content"), "chat_messages.content")
+    return linhas
 
 
 def context_overrides(user_id: str) -> list[dict]:
