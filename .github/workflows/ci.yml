@@ -63,7 +63,7 @@ jobs:
         run: pytest tests/ -x --tb=short -q
 
   security-audit:
-    name: Security Audit (pip-audit)
+    name: Security Audit (segredos + pip-audit)
     runs-on: ubuntu-latest
 
     steps:
@@ -74,6 +74,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # Repositório público: chave colada num README, teste ou script vira
+      # chave vazada no primeiro push. Padrões de alta confiança, sem action
+      # de terceiros; `--historico` lista o que já está no histórico.
+      - name: Secret scan (arquivos versionados)
+        run: python3 backend/scripts/varrer_segredos.py
 
       - name: Install pip-audit
         run: pip install pip-audit
@@ -143,6 +149,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # O que vai para o navegador do usuário: vulnerabilidade alta ou
+      # crítica numa dependência de PRODUÇÃO reprova. As de desenvolvimento
+      # (lint, vitest) ficam fora do gate — ver docs/SEGURANCA.md §7.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Lint
         run: npm run lint
 
@@ -169,3 +181,12 @@ jobs:
       # backend/Dockerfile que nunca existiu.
       - name: Build Docker image
         run: docker build -t nexa-api -f Dockerfile .
+
+      # A imagem da interface: o template passa pelo envsubst do entrypoint
+      # oficial e o `nginx -t` valida a configuração final (headers de
+      # segurança, CSP, redirecionamento HTTPS) — erro de sintaxe ali só
+      # apareceria no deploy, com o site fora do ar.
+      - name: Build frontend image and validate nginx config
+        run: |
+          docker build -t nexa-web --target production frontend-react
+          docker run --rm -e BACKEND_URL=http://127.0.0.1:8000 -e NGINX_RESOLVER=127.0.0.1 nexa-web nginx -t
