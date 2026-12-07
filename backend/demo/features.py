@@ -116,6 +116,18 @@ CATALOGO: tuple[Ferramenta, ...] = (
                       padrao=500.0, maximo=50_000.0, passo=50.0),
         ),
     ),
+    Ferramenta(
+        # Aqui a ferramenta só PROPÕE: gravar exige a confirmação do usuário
+        # numa mensagem seguinte do chat, e a tela não tem esse segundo turno.
+        "manage_goals", "Criar meta",
+        "Cria uma meta ou registra um aporte, com a confirmação do usuário antes de gravar.",
+        "14-engajamento-e-retencao.md", ORGANIZAR, "Planejar", icone="➕",
+        parametros=(
+            Parametro("action", "O que fazer", "opcao", padrao="create", opcoes=("create", "contribute")),
+            Parametro("name", "Nome da meta", "texto", padrao="Reserva de emergência"),
+            Parametro("target_amount", "Valor-alvo", "moeda", padrao=20_000.0, maximo=5_000_000.0, passo=500.0),
+        ),
+    ),
     # ── Orçamento e pares (doc 14) ───────────────────────────────────
     Ferramenta(
         "get_budget_advice", "Orçamento 50/30/20",

@@ -34,6 +34,7 @@ Ferramentas disponíveis:
  28. get_expert_card_analysis    → Especialista de cartões (Opus + web) p/ baixa confiança
  29. get_transfer_promotions     → R4.b: promoções de transferência de pontos bonificadas
  30. get_plan_info               → Plano atual, limites de uso e catálogo Free/Pro/Total
+ 31. manage_goals                → Cria meta ou registra aporte — sempre com confirmação do usuário
 """
 import inspect
 import logging
@@ -73,6 +74,7 @@ from app.agent.tools.get_portability_analysis import get_portability_analysis
 from app.agent.tools.get_fiscal_calendar import get_fiscal_calendar
 from app.agent.tools.get_monthly_challenges import get_monthly_challenges
 from app.agent.tools.review_recent_purchases import review_recent_purchases
+from app.agent.tools.manage_goals import manage_goals
 
 logger = logging.getLogger(__name__)
 
@@ -210,6 +212,19 @@ USE QUANDO o usuário perguntar sobre:
 - Metas financeiras (reserva de emergência, viagem, imóvel, etc.)
 - "Quanto falta para minha meta?"
 - Progresso de poupança
+
+### `manage_goals(user_id, action, name=None, target_amount=None, target_date=None, current_amount=None, goal_type=None, goal_name=None, amount=None, confirmation_code=None)`
+USE QUANDO o usuário quiser:
+- CRIAR uma meta: "quero juntar R$ 30 mil até junho de 2027", "cria uma meta de viagem" → action="create"
+- REGISTRAR um aporte: "guardei R$ 500 na reserva", "coloca R$ 1.000 na meta do carro" → action="contribute"
+É a única ferramenta que GRAVA, e grava em duas etapas:
+1. Chame SEM confirmation_code. Ela devolve uma PROPOSTA (nada é gravado) com um código.
+2. Mostre os valores ao usuário e PERGUNTE se pode gravar. Não chame de novo na mesma resposta.
+3. Só quando o usuário responder que sim, chame com os MESMOS valores e o confirmation_code.
+   Se ele mudar algo, gere uma proposta nova. Se ele disser não, não grave.
+- Falta dado (nome, valor, prazo)? PERGUNTE — nunca invente o valor-alvo nem o prazo.
+- Prazo sempre em AAAA-MM-DD ("junho de 2027" → "2027-06-30"; "daqui a 2 anos" → conte a partir de hoje).
+- Antes de registrar aporte sem saber o nome da meta, chame get_goals_summary e pergunte qual.
 
 ### `get_financing_simulation(user_id, target_amount, down_payment=0, max_monthly_budget=None, asset_type="OUTRO", financing_months=48, risk_profile="moderado")`
 USE QUANDO o usuário perguntar sobre:
@@ -481,6 +496,7 @@ AGENT_TOOLS = [
         get_card_optimization,
         get_spending_alerts,
         get_goals_summary,
+        manage_goals,
         get_financing_simulation,
         get_timing_scenarios,
         get_leverage_simulation,
