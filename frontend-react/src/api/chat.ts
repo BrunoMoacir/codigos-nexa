@@ -66,6 +66,7 @@ export const ROTULO_FERRAMENTA: Record<string, string> = {
   get_fiscal_report: 'relatório fiscal',
   get_forgotten_rights: 'direitos esquecidos',
   get_goals_summary: 'metas',
+  manage_goals: 'criar meta ou registrar aporte',
   get_leverage_simulation: 'simulação de alavancagem',
   get_monthly_challenges: 'desafios do mês',
   get_negotiation_script: 'roteiro de negociação',
@@ -93,5 +94,6 @@ export const TELA_DA_FERRAMENTA: Record<string, { rota: string; rotulo: string }
   get_fiscal_report: { rota: '/impostos', rotulo: 'Ver Impostos' },
   get_fiscal_calendar: { rota: '/impostos', rotulo: 'Ver Impostos' },
   get_goals_summary: { rota: '/goals', rotulo: 'Ver metas' },
+  manage_goals: { rota: '/organizar', rotulo: 'Ver metas na Organização' },
   get_annual_wrapped: { rota: '/wrapped', rotulo: 'Abrir a retrospectiva' },
 };

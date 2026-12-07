@@ -56,6 +56,8 @@ _ARGS_EXTRA = {
     "simulate_investment": {"amount": 10_000.0},
     "get_peer_comparison": {"monthly_income": 6_500.0},
     "get_expert_card_analysis": {"question": "qual cartão é melhor para mim?"},
+    # sem confirmation_code: só propõe, nada é gravado
+    "manage_goals": {"action": "create", "name": "Reserva de emergência", "target_amount": 20_000.0},
 }
 
 
@@ -611,6 +613,7 @@ class TestRegistroDeFerramentas:
             "get_peer_comparison": ["monthly_income"],
             "get_expert_card_analysis": ["question"],
             "simulate_investment": ["amount"],
+            "manage_goals": ["action"],
         }
         assert exigem_extra == esperado
 

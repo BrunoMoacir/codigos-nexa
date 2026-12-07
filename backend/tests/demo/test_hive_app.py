@@ -166,7 +166,7 @@ class TestOCatalogoNaoMenteSobreOProduto:
 
         assert len(F.por_superficie(F.FEED)) >= 5
         assert len(F.por_superficie(F.ORGANIZAR)) >= 15
-        assert len(F.CATALOGO) == 31
+        assert len(F.CATALOGO) == 32
 
 
 # ══════════════════════════════════════════════════════════════════════
