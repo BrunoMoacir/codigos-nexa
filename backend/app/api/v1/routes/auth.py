@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field, field_validator
 from slowapi import Limiter
-from slowapi.util import get_remote_address
+from app.core.ip_cliente import ip_do_cliente
+from app.core.antibot import exigir_humano
 
 from app.core.security import (
     verify_password,
@@ -28,7 +29,7 @@ from sqlalchemy.orm import Session
 import logging
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
-limiter = Limiter(key_func=get_remote_address)
+limiter = Limiter(key_func=ip_do_cliente)
 logger_auth = logging.getLogger(__name__)
 
 # Hash fictício usado para equalizar o tempo de resposta quando o usuário
@@ -36,7 +37,42 @@ logger_auth = logging.getLogger(__name__)
 _DUMMY_HASH = get_password_hash("__nexa_dummy_password_never_used__")
 
 _MIN_PASSWORD_LEN = 8
+# O bcrypt só lê os primeiros 72 BYTES: "A"*72+"x" e "A"*72+"y" viravam a
+# mesma senha, em silêncio. Recusar é honesto; truncar não é.
+_MAX_PASSWORD_BYTES = 72
+# Acima disto nem se tenta o hash: o passlib levanta PasswordSizeError com
+# 4096+ caracteres e o login respondia 500 a quem mandasse um corpo gigante.
+_MAX_PASSWORD_LOGIN_BYTES = 1024
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+# As primeiras de qualquer lista de vazamento com 8+ caracteres. Não é um
+# dicionário completo — é o piso que um ataque de dicionário testa primeiro.
+_SENHAS_OBVIAS = frozenset({
+    "12345678", "123456789", "1234567890", "12341234", "87654321", "11111111",
+    "00000000", "11223344", "abc12345", "abcd1234", "aa123456", "password",
+    "password1", "passw0rd", "qwerty123", "qwertyui", "asdfghjk", "iloveyou",
+    "senha123", "senha1234", "mudar123", "brasil123", "123mudar", "admin123",
+})
+
+
+def problema_na_senha(senha: str, email: str | None = None) -> str | None:
+    """Motivo para recusar a senha, ou None. Usado no cadastro e no reset."""
+    senha = senha or ""
+    if len(senha) < _MIN_PASSWORD_LEN:
+        return f"A senha precisa ter pelo menos {_MIN_PASSWORD_LEN} caracteres"
+    if len(senha.encode("utf-8")) > _MAX_PASSWORD_BYTES:
+        return (
+            f"A senha pode ter no máximo {_MAX_PASSWORD_BYTES} caracteres "
+            "(letras acentuadas contam como dois)"
+        )
+    minuscula = senha.lower()
+    if minuscula in _SENHAS_OBVIAS:
+        return "Essa senha está entre as mais usadas em vazamentos. Escolha outra."
+    if email:
+        email = email.strip().lower()
+        if minuscula in {email, email.split("@", 1)[0]}:
+            return "A senha não pode ser o seu e-mail."
+    return None
 
 
 def normalizar_email(email: str) -> str:
@@ -69,9 +105,11 @@ class UserCreate(BaseModel):
 
     @field_validator("password")
     @classmethod
-    def _senha_minima(cls, v: str) -> str:
-        if len(v or "") < _MIN_PASSWORD_LEN:
-            raise ValueError(f"A senha precisa ter pelo menos {_MIN_PASSWORD_LEN} caracteres")
+    def _senha_minima(cls, v: str, info) -> str:
+        # `email` é declarado antes, então já foi validado quando chega aqui
+        problema = problema_na_senha(v, (info.data or {}).get("email"))
+        if problema:
+            raise ValueError(problema)
         return v
 
     @field_validator("full_name")
@@ -193,7 +231,8 @@ async def check_email_availability(request: Request, email: str, db: Session = D
 @router.post("/register", response_model=dict, status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
 async def register(request: Request, user: UserCreate, db: Session = Depends(get_db)):
-    ip = request.client.host if request.client else "unknown"
+    await exigir_humano(request, "register")
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
 
     db_user = get_user_by_email(db, user.email)
@@ -246,7 +285,7 @@ async def register(request: Request, user: UserCreate, db: Session = Depends(get
 @router.post("/token", response_model=Token)
 @limiter.limit("10/minute")
 async def login_for_access_token(request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    ip = request.client.host if request.client else "unknown"
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
 
     # Segunda camada, POR CONTA. O @limiter acima é por IP e não segura
@@ -260,6 +299,16 @@ async def login_for_access_token(request: Request, form_data: OAuth2PasswordRequ
     # contador de tentativas por conta era por texto cru — "Ana@x" e "ana@x"
     # tinham baldes separados, o que multiplicava as tentativas permitidas.
     email_login = normalizar_email(form_data.username)
+
+    if len((form_data.password or "").encode("utf-8")) > _MAX_PASSWORD_LOGIN_BYTES:
+        # Nenhuma senha válida passa de 72 bytes; isto só barra o corpo que
+        # derrubaria o passlib. Conta como falha, como qualquer senha errada.
+        login_throttle.registrar_falha(email_login)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email ou senha incorretos",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     if login_throttle.esta_bloqueada(email_login):
         audit.log_login_failure(
@@ -393,7 +442,8 @@ async def forgot_password(
     O e-mail com o link (token de uso único, 60min) só é enviado se a conta
     existir.
     """
-    ip = request.client.host if request.client else "unknown"
+    await exigir_humano(request, "forgot_password")
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
 
     user = get_user_by_email(db, normalizar_email(body.email))
@@ -401,7 +451,11 @@ async def forgot_password(
         try:
             from app.core.account_tokens import PURPOSE_PASSWORD_RESET, issue_token
 
-            _send_reset_email(body.email, issue_token(user["user_id"], PURPOSE_PASSWORD_RESET))
+            # Para o endereço CADASTRADO, nunca para o digitado: a busca
+            # normaliza o e-mail, e mandar o link para o texto do pedido abria
+            # a porta para uma variação que casa na busca e entrega o token
+            # numa caixa que não é a do dono (classe do CVE-2023-7028).
+            _send_reset_email(user["email"], issue_token(user["user_id"], PURPOSE_PASSWORD_RESET))
             audit.log_password_reset_requested(
                 user_id=user["user_id"], ip=ip, request_id=req_id
             )
@@ -442,10 +496,11 @@ async def reset_password(
     Conclui o reset: valida o token (uso único, 60min) e troca a senha.
     Token inválido/expirado/reusado → 400 genérico (sem oráculo de estado).
     """
-    if len(body.new_password) < _MIN_PASSWORD_LEN:
+    problema = problema_na_senha(body.new_password)
+    if problema:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"A nova senha precisa de pelo menos {_MIN_PASSWORD_LEN} caracteres.",
+            detail=f"{problema}.",
         )
 
     from app.core.account_tokens import PURPOSE_PASSWORD_RESET, consume_token
@@ -469,7 +524,7 @@ async def reset_password(
     # (widget e push nativo) saem junto com as sessões.
     _desligar_aparelhos(user_id)
 
-    ip = request.client.host if request.client else "unknown"
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
     audit.log_password_reset_completed(user_id=user_id, ip=ip, request_id=req_id)
 
@@ -497,7 +552,7 @@ async def verify_email(
 
     mark_email_verified(db, user_id)
 
-    ip = request.client.host if request.client else "unknown"
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
     audit.log_email_verified(user_id=user_id, ip=ip, request_id=req_id)
 
@@ -512,12 +567,13 @@ async def resend_verification(
     db: Session = Depends(get_db),
 ):
     """Reenvia o e-mail de confirmação. Sempre 202 (anti-enumeração)."""
+    await exigir_humano(request, "resend_verification")
     user = get_user_by_email(db, normalizar_email(body.email))
     if user:
         try:
             from app.core.account_tokens import PURPOSE_EMAIL_VERIFY, issue_token
 
-            _send_verification_email(body.email, issue_token(user["user_id"], PURPOSE_EMAIL_VERIFY))
+            _send_verification_email(user["email"], issue_token(user["user_id"], PURPOSE_EMAIL_VERIFY))
         except Exception:
             logger_auth.exception("resend-verification: envio falhou (resposta segue 202)")
 
@@ -557,7 +613,7 @@ async def logout_all_devices(
 
     _desligar_aparelhos(current_user)
 
-    ip = request.client.host if request.client else "unknown"
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
     audit.log_logout(user_id=current_user, ip=ip, request_id=req_id)
 
@@ -596,6 +652,6 @@ async def logout(
             remaining = max(0, exp - int(datetime.now(timezone.utc).timestamp()))
         revoke_token(token_data.jti, remaining or ACCESS_TOKEN_EXPIRE_MINUTES * 60)
 
-    ip = request.client.host if request.client else "unknown"
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
     audit.log_logout(user_id=token_data.user_id, ip=ip, request_id=req_id)

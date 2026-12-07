@@ -1,5 +1,6 @@
 # app/main.py
 import logging
+import re
 import time
 import os
 import uuid
@@ -8,12 +9,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
+from app.core.ip_cliente import ip_do_cliente
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.v1.router import router as api_router
 from app.api.v1.routes.dashboard import router as dashboard_router
+from app.core.borda import LimiteDeCorpo, RedirecionaParaHttps
 from app.core.config import settings
 from app.core.observabilidade import iniciar_observabilidade
 from app.core.database import Base, engine
@@ -171,7 +173,7 @@ def _criar_limiter(storage_uri: str | None) -> Limiter:
     """
     try:
         limiter = Limiter(
-            key_func=get_remote_address,
+            key_func=ip_do_cliente,
             storage_uri=storage_uri,
             default_limits=["60/minute"],
             in_memory_fallback_enabled=True,
@@ -181,15 +183,22 @@ def _criar_limiter(storage_uri: str | None) -> Limiter:
         return limiter
     except Exception:
         logger.warning("Rate limiter: in-memory storage (Redis inválido), default=60/min")
-        return Limiter(key_func=get_remote_address, default_limits=["60/minute"])
+        return Limiter(key_func=ip_do_cliente, default_limits=["60/minute"])
 
 
 limiter = _criar_limiter(settings.REDIS_URL)
+
+# Swagger, ReDoc e o openapi.json entregavam o mapa completo da API — 150
+# rotas, parâmetros, modelos — a quem abrisse /docs em produção.
+_DOCS_LIGADOS = settings.APP_ENV != "production" or settings.API_DOCS_IN_PRODUCTION
 
 app = FastAPI(
     title="Nexa API",
     version="0.1.0",
     lifespan=lifespan,
+    docs_url="/docs" if _DOCS_LIGADOS else None,
+    redoc_url="/redoc" if _DOCS_LIGADOS else None,
+    openapi_url="/openapi.json" if _DOCS_LIGADOS else None,
 )
 
 # Registra o limiter e o handler de erro 429
@@ -197,10 +206,15 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # Sem o middleware, `default_limits` não vale para nada: só as rotas com
 # @limiter.limit() próprio eram limitadas, e o "60/min" anunciado acima era
-# letra morta. A chave é o IP do cliente — atrás de proxy (Railway), o
-# uvicorn roda com --proxy-headers para que ele seja o IP real, e não o do
-# proxy (senão todos os usuários dividiriam o mesmo balde).
+# letra morta. A chave é o IP do cliente lido por `ip_do_cliente`, da
+# direita para a esquerda no X-Forwarded-For: o `client.host` que o uvicorn
+# monta com --forwarded-allow-ips="*" é o item que o CLIENTE escreveu, e
+# trocá-lo a cada requisição dava um balde novo por tentativa.
 app.add_middleware(SlowAPIMiddleware)
+
+# Teto de corpo DENTRO do CORS: o 413 precisa sair com os headers de CORS,
+# senão o navegador mostra "erro de CORS" no lugar de "grande demais".
+app.add_middleware(LimiteDeCorpo, max_bytes=settings.MAX_REQUEST_BODY_BYTES)
 
 # CORS — qualquer origem permitida para suportar frontend local e no Railway
 # Para restringir em produção, defina ALLOWED_ORIGINS no Railway:
@@ -235,6 +249,8 @@ _CSP_DOCS = (
     "img-src 'self' data: https://fastapi.tiangolo.com; "
     "frame-ancestors 'none'"
 )
+
+_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 
 @app.middleware("http")
@@ -276,7 +292,11 @@ async def request_logging_middleware(request: Request, call_next):
     e loga método, path, status e tempo de resposta para cada chamada.
     Requests autenticados (Bearer token presente) também geram entrada de auditoria.
     """
-    request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    # O id vem do cliente e é ecoado no header, no log e na auditoria: só
+    # passa adiante se tiver cara de id (sem espaço, sem texto livre, curto).
+    request_id = request.headers.get("X-Request-ID") or ""
+    if not _REQUEST_ID_RE.match(request_id):
+        request_id = str(uuid.uuid4())
     request.state.request_id = request_id
     start = time.monotonic()
 
@@ -302,7 +322,7 @@ async def request_logging_middleware(request: Request, call_next):
     is_public = any(path.startswith(p) for p in _PUBLIC_PREFIXES)
     has_token = request.headers.get("Authorization", "").startswith("Bearer ")
     if has_token and not is_public:
-        ip = request.client.host if request.client else "unknown"
+        ip = ip_do_cliente(request)
         audit.log_data_access(
             user_id="<token>",
             endpoint=path,
@@ -313,6 +333,12 @@ async def request_logging_middleware(request: Request, call_next):
         )
 
     return response
+
+
+# Registrado por ÚLTIMO para ser a camada mais externa: em produção, nada
+# atende uma requisição que chegou em HTTP antes de ela ser mandada ao HTTPS.
+if settings.APP_ENV == "production":
+    app.add_middleware(RedirecionaParaHttps)
 
 
 @app.get("/health")

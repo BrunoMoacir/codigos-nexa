@@ -37,12 +37,12 @@ from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request, status, Depends
 from slowapi import Limiter
-from slowapi.util import get_remote_address
+from app.core.ip_cliente import ip_do_cliente
 from app.core.security import require_owner
 from app.core.cache import cache_response
 from app.core.formatacao import brl
 
-limiter = Limiter(key_func=get_remote_address)
+limiter = Limiter(key_func=ip_do_cliente)
 
 
 def _perfil_e_score(

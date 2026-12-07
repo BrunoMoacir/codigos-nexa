@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from fastapi import APIRouter, HTTPException, Depends, Request, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List
 from sqlalchemy.orm import Session
 
@@ -14,7 +14,7 @@ from app.core.security import get_current_user, require_owner
 from app.core.config import settings
 from app.core.database import get_db
 from slowapi import Limiter
-from slowapi.util import get_remote_address
+from app.core.ip_cliente import ip_do_cliente
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["Agent Chat"])
@@ -48,7 +48,7 @@ def _chave_do_limite(request: Request) -> str:
             # Token inválido/expirado: quem decide o 401 é o get_current_user.
             # Aqui só não dá para identificar, então volta a valer o IP.
             pass
-    return get_remote_address(request)
+    return ip_do_cliente(request)
 
 
 limiter = Limiter(key_func=_chave_do_limite)
@@ -58,9 +58,21 @@ limiter = Limiter(key_func=_chave_do_limite)
 
 
 class ChatRequest(BaseModel):
-    user_id: str
-    message: str
-    session_id: str | None = None
+    """
+    Tetos de tamanho: cada mensagem vira uma conversa inteira de LLM com
+    ferramentas, paga por token. Sem teto, um corpo de 1 MB era repassado ao
+    modelo (custo e estouro de contexto) e gravado no histórico. 4000
+    caracteres é uma página inteira de texto — folga para colar um trecho de
+    fatura, longe de um documento.
+    """
+
+    user_id: str = Field(min_length=1, max_length=100)
+    message: str = Field(min_length=1, max_length=4000)
+    # Vira parte do thread do agente (`dono::sessão`) e coluna String(100):
+    # UUID do app, `chat-<ts>-<rand>` do fallback e `demo-<id>` do seed.
+    session_id: str | None = Field(
+        default=None, max_length=100, pattern=r"^[A-Za-z0-9_-]+$"
+    )
 
 
 class ChatResponse(BaseModel):
@@ -278,7 +290,7 @@ async def chat_with_agent(
 @router.get("/history", response_model=List[ChatHistoryItem])
 def get_chat_history(
     user_id: str = Depends(require_owner),
-    session_id: str | None = Query(None, description="Filtra o histórico a uma única conversa"),
+    session_id: str | None = Query(None, max_length=100, description="Filtra o histórico a uma única conversa"),
     limit: int = Query(50, ge=1, le=200, description="Número máximo de mensagens"),
     db: Session = Depends(get_db),
 ):
@@ -357,7 +369,7 @@ def get_chat_sessions(
 @router.delete("/history", response_model=ChatClearResponse)
 def clear_chat_history(
     user_id: str = Depends(require_owner),
-    session_id: str | None = Query(None, description="Apaga só esta conversa"),
+    session_id: str | None = Query(None, max_length=100, description="Apaga só esta conversa"),
     db: Session = Depends(get_db),
 ) -> ChatClearResponse:
     """
