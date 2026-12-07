@@ -80,26 +80,25 @@
 }
 
 .cw-adicionar {
-  width: 100%; padding: 14px; background: none; cursor: pointer;
-  border: 2px dashed rgba(237,230,214,0.3); border-radius: 0;
+  align-self: flex-start; padding: 4px 0; background: none; cursor: pointer;
+  border: none; border-radius: 0;
   color: var(--ds-cinza, #A8A091); font-family: var(--f-mono, ui-monospace, monospace);
   font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   transition: border-color 0.15s, color 0.15s;
 }
 .cw-adicionar:focus-visible { outline: 3px solid var(--ds-ouro, #D4A820); outline-offset: 2px; }
 @media (hover: hover) {
-  .cw-adicionar:hover { border-color: var(--ds-ouro, #D4A820); color: var(--ds-ouro, #D4A820); }
+  .cw-adicionar:hover { color: var(--ds-ouro, #D4A820); }
 }
 
 /* Os números do cartão da frente, no extrato do dossiê */
 .cw-detalhe { flex: 1 1 280px; min-width: 0; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
-.cw-nome { font-family: var(--f-titulo, sans-serif); font-size: 1.6rem; line-height: 1.05; text-transform: uppercase; letter-spacing: 0.01em; }
-.cw-linhas { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.cw-linha { display: flex; align-items: flex-end; gap: 10px; font-family: var(--f-mono, ui-monospace, monospace); font-size: 0.8rem; }
-.cw-linha dt { display: flex; flex: 1; align-items: flex-end; gap: 10px; color: var(--ds-cinza, #A8A091); min-width: 0; }
-.cw-linha dt::after { content: ''; flex: 1; min-width: 12px; border-bottom: 2px dotted rgba(237,230,214,0.25); margin-bottom: 4px; }
-.cw-linha dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cw-uso { height: 8px; background: rgba(237,230,214,0.1); }
+.cw-nome { font-size: 1.1rem; font-weight: 500; line-height: 1.3; }
+.cw-linhas { margin: 0; display: flex; flex-direction: column; }
+.cw-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(237,230,214,0.08); font-family: var(--f-mono, ui-monospace, monospace); font-size: 0.8rem; }
+.cw-linha dt { color: var(--ds-cinza, #A8A091); min-width: 0; }
+.cw-linha dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cw-uso { height: 3px; background: rgba(237,230,214,0.1); }
 .cw-uso span { display: block; height: 100%; background: var(--ds-ouro, #D4A820); }
 
 @media (prefers-reduced-motion: reduce) {

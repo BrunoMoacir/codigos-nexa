@@ -30,7 +30,7 @@ const css = `
     width: 220px;
     flex-shrink: 0;
     background: var(--ds-preto);
-    border-right: 2px solid var(--ds-papel);
+    border-right: 1px solid rgba(237,230,214,0.12);
     display: flex;
     flex-direction: column;
     padding: 28px 16px 22px;
@@ -47,7 +47,7 @@ const css = `
   .hs-logo { display: flex; align-items: center; gap: 10px; padding: 0 6px; margin-bottom: 38px; }
   .hs-logo-word { font-family: var(--f-titulo); font-size: 1.7rem; line-height: 1; letter-spacing: 0.08em; color: var(--ds-papel); }
 
-  .hs-nav { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .hs-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 
   .hs-nav-item {
     display: flex;
@@ -68,15 +68,16 @@ const css = `
     transition: color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
   }
   @media (hover: hover) {
-    .hs-nav-item:hover { color: var(--ds-papel); background: rgba(237,230,214,0.06); }
-    .hs-nav-item.on:hover { color: var(--ds-preto); background: var(--ds-ouro); }
+    .hs-nav-item:hover { color: var(--ds-papel); }
   }
   .hs-nav-item:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 2px; }
-  .hs-nav-item.on { color: var(--ds-preto); background: var(--ds-ouro); }
-  .hs-nav-num { opacity: 0.55; }
+  /* ativo: texto claro e um quadradinho dourado — nada de bloco */
+  .hs-nav-item::before { content: ''; width: 6px; height: 6px; flex-shrink: 0; background: transparent; }
+  .hs-nav-item.on { color: var(--ds-papel); }
+  .hs-nav-item.on::before { background: var(--ds-ouro); }
   .hs-nav-icon { display: none; width: 20px; height: 20px; align-items: center; justify-content: center; flex-shrink: 0; }
 
-  .hs-divider { border-top: 2px dashed rgba(237,230,214,0.25); margin: 14px 0; }
+  .hs-divider { border-top: 1px solid rgba(237,230,214,0.12); margin: 14px 0; }
 
   .hs-bottom { display: flex; flex-direction: column; gap: 6px; }
 
@@ -94,7 +95,7 @@ const css = `
     text-align: left;
     transition: border-color 0.15s;
   }
-  .hs-user:hover, .hs-user.on { border-color: var(--ds-papel); }
+  .hs-user.on .hs-user-name { color: var(--ds-ouro); }
   .hs-user:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 2px; }
   .hs-avatar {
     width: 30px;
@@ -211,7 +212,7 @@ const css = `
       flex-direction: row;
       padding: 8px 8px env(safe-area-inset-bottom);
       border-right: none;
-      border-top: 2px solid var(--ds-papel);
+      border-top: 1px solid rgba(237,230,214,0.12);
       align-items: center;
       gap: 0;
     }
@@ -230,7 +231,8 @@ const css = `
       text-align: center;
     }
     .hs-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .hs-nav-num { display: none; }
+    .hs-nav-item::before { display: none; }
+    .hs-nav-item.on .hs-nav-icon { color: var(--ds-ouro); }
     .hs-nav-icon { display: flex; }
     .hs-divider { display: none; }
     .hs-bottom { display: none; }
@@ -323,7 +325,7 @@ export const AppShell: React.FC<AppShellProps> = ({ current, children, title, su
           </div>
 
           <nav className="hs-nav">
-            {navItems.map((item, i) => (
+            {navItems.map(item => (
               <button
                 key={item.key}
                 type="button"
@@ -331,7 +333,6 @@ export const AppShell: React.FC<AppShellProps> = ({ current, children, title, su
                 className={`hs-nav-item${current === item.key ? ' on' : ''}`}
                 onClick={() => irPara(item.path)}
               >
-                <span className="hs-nav-num" aria-hidden="true">{String(i + 1).padStart(2, '0')} ·</span>
                 <span className="hs-nav-icon" aria-hidden="true">{item.icon}</span>
                 <span className="hs-nav-label">{item.label}</span>
               </button>

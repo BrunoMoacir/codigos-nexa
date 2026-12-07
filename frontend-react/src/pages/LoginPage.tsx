@@ -329,7 +329,7 @@ const css = `
   .lp-logo { display: flex; align-items: center; gap: 14px; }
   .lp-logo-word {
     font-family: var(--f-titulo);
-    font-size: 2.4rem;
+    font-size: 1.9rem;
     font-weight: 400;
     letter-spacing: 0;
     color: var(--ds-papel);
@@ -344,7 +344,7 @@ const css = `
 
   .lp-headline {
     font-family: var(--f-titulo);
-    font-size: clamp(4rem, 7vw, 7rem);
+    font-size: clamp(3.2rem, 5.6vw, 5.4rem);
     font-weight: 400;
     line-height: 0.95;
     letter-spacing: 0.01em;
@@ -352,16 +352,8 @@ const css = `
     color: var(--ds-papel);
     margin-bottom: 28px;
   }
-  /* "FILTRO." no bloco dourado, como "CONTA." no feed */
-  .lp-headline em {
-    font-style: normal;
-    display: inline-block;
-    line-height: 1.02;
-    margin-top: 0.06em;
-    background: var(--ds-ouro);
-    color: var(--ds-preto);
-    padding: 0 0.12em;
-  }
+  /* "FILTRO." em dourado, como "CONTA." no feed */
+  .lp-headline em { font-style: normal; color: var(--ds-ouro); }
 
   .lp-sub {
     font-family: var(--f-mono);
@@ -378,7 +370,7 @@ const css = `
     letter-spacing: 0.04em;
   }
 
-  /* ── DIREITO — a ficha de acesso ── */
+  /* ── DIREITO — o acesso: painel escuro, fio fino, um botão dourado ── */
   .lp-right {
     display: flex;
     flex-direction: column;
@@ -391,95 +383,83 @@ const css = `
 
   .lp-card {
     width: 100%;
-    background: var(--ds-papel);
-    color: var(--ds-tinta);
-    padding: 28px 28px 24px;
-    box-shadow: var(--ds-sombra);
+    background: rgba(0,0,0,0.88);
+    border: 1px solid rgba(237,230,214,0.14);
+    padding: 32px 30px 26px;
   }
 
   .lp-card-title {
     font-family: var(--f-titulo);
-    font-size: 1.8rem;
+    font-size: 1.4rem;
     font-weight: 400;
     line-height: 1;
     text-transform: uppercase;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.02em;
+    color: var(--ds-papel);
     margin-bottom: 8px;
   }
-  .lp-card-sub {
-    font-family: var(--f-mono);
-    font-size: 0.74rem;
-    color: var(--ds-apagado);
-    margin-bottom: 22px;
-  }
+  .lp-card-sub { font-family: var(--f-mono); font-size: 0.72rem; color: var(--ds-cinza); margin-bottom: 26px; }
 
-  .lp-fields { display: flex; flex-direction: column; gap: 16px; margin-bottom: 22px; }
+  .lp-fields { display: flex; flex-direction: column; gap: 18px; margin-bottom: 26px; }
   .lp-field-label {
     display: block;
     font-family: var(--f-mono);
-    font-size: 0.66rem;
-    font-weight: 600;
+    font-size: 0.64rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--ds-apagado);
-    margin-bottom: 6px;
+    color: var(--ds-cinza);
+    margin-bottom: 8px;
   }
   .lp-input {
     width: 100%;
     padding: 12px 14px;
-    background: #F7F2E7;
-    color: var(--ds-tinta);
-    border: 2px solid var(--ds-tinta);
+    background: transparent;
+    color: var(--ds-papel);
+    border: 1px solid rgba(237,230,214,0.22);
     border-radius: 0;
     font-family: var(--f-mono);
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     outline: none;
-    transition: border-color 0.15s, box-shadow 0.15s;
+    transition: border-color 0.15s;
   }
-  .lp-input::placeholder { color: #8A8274; }
-  .lp-input:focus { border-color: var(--ds-ouro); box-shadow: 3px 3px 0 var(--ds-ouro); }
-  .lp-input.err { border-color: var(--ds-vermelho); }
-  /* Autofill do navegador pintava o campo de branco/azul — fica no papel */
+  .lp-input::placeholder { color: rgba(168,160,145,0.7); }
+  .lp-input:focus { border-color: var(--ds-ouro); }
+  .lp-input.err { border-color: #F07A64; }
+  /* Autofill do navegador pintava o campo de branco/azul — fica no preto */
   .lp-input:-webkit-autofill,
   .lp-input:-webkit-autofill:hover,
   .lp-input:-webkit-autofill:focus,
   .lp-input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 100px #F7F2E7 inset !important;
-    -webkit-text-fill-color: var(--ds-tinta) !important;
-    caret-color: var(--ds-tinta);
+    -webkit-box-shadow: 0 0 0 100px #0B0A08 inset !important;
+    -webkit-text-fill-color: var(--ds-papel) !important;
+    caret-color: var(--ds-papel);
     transition: background-color 9999s ease-in-out 0s;
   }
-  .lp-field-err {
-    font-family: var(--f-mono);
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: var(--ds-vermelho);
-    margin-top: 6px;
-  }
+  .lp-field-err { font-family: var(--f-mono); font-size: 0.66rem; color: #F07A64; margin-top: 6px; }
 
   .lp-btn {
     width: 100%;
     padding: 14px;
-    background: var(--ds-tinta);
-    color: var(--ds-papel);
+    background: var(--ds-ouro);
+    color: var(--ds-preto);
     border: none;
     border-radius: 0;
     font-family: var(--f-mono);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: opacity 0.15s;
   }
   .lp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .lp-btn:focus-visible, .lp-btn-register:focus-visible, .lp-help-link:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 3px; }
+  .lp-btn:focus-visible, .lp-btn-register:focus-visible, .lp-help-link:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 3px; }
 
-  .lp-separator { border-top: 2px dashed rgba(20,17,12,0.25); margin: 20px 0 16px; }
+  .lp-separator { border-top: 1px solid rgba(237,230,214,0.1); margin: 22px 0 16px; }
 
   .lp-help-link {
     font-family: var(--f-mono);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     color: var(--ds-cinza);
     text-decoration: none;
     transition: color 0.15s;
@@ -490,27 +470,24 @@ const css = `
     display: block;
     text-align: center;
     font-family: var(--f-mono);
-    font-size: 0.76rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ds-tinta);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    text-decoration-thickness: 2px;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    color: var(--ds-papel);
+    text-decoration: none;
+    transition: color 0.15s;
   }
 
   @media (hover: hover) {
-    .lp-btn:hover:not(:disabled) { background: var(--ds-ouro); color: var(--ds-preto); }
-    .lp-help-link:hover { color: var(--ds-ouro); }
-    .lp-btn-register:hover { text-decoration-color: var(--ds-ouro); }
+    .lp-btn:hover:not(:disabled) { opacity: 0.88; }
+    .lp-help-link:hover, .lp-btn-register:hover { color: var(--ds-ouro); }
   }
 
   @media (max-width: 860px) {
     .lp-layout { grid-template-columns: 1fr; padding: 36px 20px 48px; gap: 40px; max-width: none; }
     .lp-left { min-height: auto; padding-right: 0; gap: 28px; justify-content: flex-start; }
     .lp-ring { display: none; }
-    .lp-headline { font-size: clamp(3.2rem, 15vw, 4.6rem); }
+    .lp-headline { font-size: clamp(2.8rem, 13vw, 4rem); }
+    .lp-card { padding: 26px 22px 22px; }
     .lp-right { justify-content: stretch; }
     .lp-help-row { justify-content: flex-start; }
   }
