@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
 from app.core import audit
+from app.core.ip_cliente import ip_do_cliente
 from app.core.security import require_owner
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,7 @@ _CONFIRM_PHRASE = "EXCLUIR MEUS DADOS"
 def export_data(request: Request, user_id: str = Depends(require_owner)) -> dict:
     from app.privacy.service import export_user_data
 
-    ip = request.client.host if request.client else "unknown"
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
 
     try:
@@ -73,7 +74,7 @@ def erase_data(
             detail=f"Confirmação inválida. Envie confirm='{_CONFIRM_PHRASE}'.",
         )
 
-    ip = request.client.host if request.client else "unknown"
+    ip = ip_do_cliente(request)
     req_id = getattr(request.state, "request_id", None)
 
     try:

@@ -32,7 +32,25 @@ export const conexoesApi = {
   },
 };
 
-/** HTML do iframe do widget: só repassa o resultado ao app, sem token nem fetch. */
+/** Escapa texto para dentro de um atributo HTML entre aspas duplas. */
+function escaparAtributo(texto: string): string {
+  return texto
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * HTML do iframe do widget: só repassa o resultado ao app, sem token da HIVE
+ * nem fetch.
+ *
+ * Sem script inline: o srcdoc herda a CSP da página, e a lógica vive em
+ * /pluggy-frame.js (public/). O connect token vai num atributo data-,
+ * escapado — antes era interpolado dentro do <script>, e um valor com
+ * `</script>` encerraria o bloco.
+ */
 export function htmlDoWidget(connectToken: string, atualizarItem?: string): string {
   const cfg = JSON.stringify({ connectToken, ...(atualizarItem ? { updateItem: atualizarItem } : {}) });
   return `<!DOCTYPE html>
@@ -43,23 +61,8 @@ export function htmlDoWidget(connectToken: string, atualizarItem?: string): stri
     <script src="https://cdn.pluggy.ai/pluggy-connect/latest/pluggy-connect.js"></script>
   </head>
   <body style="margin:0;padding:0;background:#fff;">
-    <div id="pluggy-container" style="width:100%;height:640px;"></div>
-    <script>
-      var cfg = ${cfg};
-      var avisar = function (msg) { window.parent.postMessage(Object.assign({ origem: 'hive-pluggy' }, msg), '*'); };
-      var pluggy = new PluggyConnect(Object.assign({}, cfg, {
-        container: document.getElementById('pluggy-container'),
-        onSuccess: function (itemData) {
-          var item = (itemData && itemData.item) || {};
-          avisar({ type: 'pluggy-success', itemId: item.id, connectorName: item.connector && item.connector.name });
-        },
-        onError: function (error) {
-          avisar({ type: 'pluggy-error', code: error && (error.code || error.errorCode), message: error && (error.message || error.description) });
-        },
-        onClose: function () { avisar({ type: 'pluggy-close' }); },
-      }));
-      pluggy.init();
-    </script>
+    <div id="pluggy-container" style="width:100%;height:640px;" data-cfg="${escaparAtributo(cfg)}"></div>
+    <script src="/pluggy-frame.js"></script>
   </body>
 </html>`;
 }

@@ -52,6 +52,12 @@ from app.pluggy_sync.runner import ItemNotReady, sync_item_transactions, wait_it
 
 logger = logging.getLogger(__name__)
 
+# O que o usuário vê quando a falha não é uma das previstas (ItemNotReady tem
+# mensagem própria, escrita para ele). Antes ia `str(e)` para o estado do job
+# — e dali para a tela e o SSE: mensagem de driver, URL da Pluggy, trecho de
+# SQL. O detalhe fica no log, com o traceback.
+_ERRO_GENERICO_DO_ITEM = "Não foi possível sincronizar este banco agora. Tente novamente em alguns minutos."
+
 # Quanto tempo esperar cada item sair de UPDATING antes de desistir dele.
 ITEM_READY_TIMEOUT = 180.0
 # Fallback de reconsulta do status do item quando o webhook não chega.
@@ -535,7 +541,7 @@ def run_job(
         except Exception as e:  # falha inesperada não pode matar os outros items
             failed += 1
             logger.error("[PluggySync] Erro esperando item %s: %s", item_id, e, exc_info=True)
-            entry.update({"status": JOB_ERROR, "error": str(e)})
+            entry.update({"status": JOB_ERROR, "error": _ERRO_GENERICO_DO_ITEM})
             publish(PHASE_WAITING_BANK, "Falha ao consultar a conexão.", 5)
             continue
 
@@ -588,7 +594,7 @@ def run_job(
         except Exception as e:
             failed += 1
             logger.error("[PluggySync] Erro sincronizando item %s: %s", item_id, e, exc_info=True)
-            entry.update({"status": JOB_ERROR, "error": str(e)})
+            entry.update({"status": JOB_ERROR, "error": _ERRO_GENERICO_DO_ITEM})
             publish(PHASE_PROCESSING, "Falha ao sincronizar a conexão.", 20)
 
     # 3. Fechar o job.

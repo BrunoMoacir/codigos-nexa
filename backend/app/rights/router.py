@@ -17,7 +17,7 @@ from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from slowapi import Limiter
-from slowapi.util import get_remote_address
+from app.core.ip_cliente import ip_do_cliente
 
 from app.core.security import require_owner
 from app.rights.models import (
@@ -55,7 +55,7 @@ router = APIRouter(prefix="/rights", tags=["Rights (T3 — Direitos Esquecidos)"
 # (BACEN e SERPRO). Sem limite, um cliente em loop consome cota alheia e o
 # risco é o IP da Nexa ser bloqueado pelo BACEN — o que derruba justamente a
 # única consulta de verdade que a funcionalidade tem.
-limiter = Limiter(key_func=get_remote_address)
+limiter = Limiter(key_func=ip_do_cliente)
 
 _svr = SvrBacenClient()
 _fgts = FgtsChecker()
