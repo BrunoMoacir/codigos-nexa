@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { CartaoVisual } from '../../../components/cartao/CartaoVisual';
 
 describe('CartaoVisual', () => {
-  it('desenha o cartão do emissor com linha, chip, aproximação, final e bandeira', () => {
+  it('cartão de carteira: cor do emissor, banco, linha, final, disponível e bandeira — e nada mais', () => {
     const { container } = render(
       <CartaoVisual bank_name="Nubank" level="Black" brand="Mastercard" last4="4821" rodape="Disponível R$ 15.160,00" />,
     );
@@ -15,8 +15,11 @@ describe('CartaoVisual', () => {
     expect(screen.getByText('4821')).toBeTruthy();
     expect(screen.getByText('Disponível R$ 15.160,00')).toBeTruthy();
     expect(screen.getByLabelText('Mastercard')).toBeTruthy();
-    expect(screen.getByLabelText('Pagamento por aproximação')).toBeTruthy();
-    expect(container.querySelector('.cv-chip')).toBeTruthy();
+    expect(screen.getByLabelText('Final 4821')).toBeTruthy();
+    // visual minimalista: sem chip desenhado, sem símbolo de aproximação, sem número em relevo
+    expect(container.querySelector('.cv-chip')).toBeNull();
+    expect(screen.queryByLabelText('Pagamento por aproximação')).toBeNull();
+    expect(container.querySelector('.cv-numero')).toBeNull();
   });
 
   it('cartão claro (Banco do Brasil) usa texto escuro e não é premium', () => {

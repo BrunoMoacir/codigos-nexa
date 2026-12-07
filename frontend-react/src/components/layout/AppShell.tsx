@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { navegarComTransicao } from '../../utils/transicao';
 import { logout } from '../../api/auth';
 
 export type HiveTab = 'chat' | 'feed' | 'organizar' | 'ferramentas' | 'connections' | 'goals' | 'home' | 'profile' | 'strategies'
@@ -17,49 +18,34 @@ interface AppShellProps {
 const css = `
 
   .hs {
-    font-family: 'Satoshi', system-ui, sans-serif;
+    font-family: var(--f-texto);
     min-height: 100vh;
-    background: #0E0C0A;
-    color: #F3EFEA;
+    background: var(--ds-preto);
+    color: var(--ds-papel);
     display: flex;
   }
 
-  /* ── SIDEBAR ── */
+  /* ── MENU: dossiê numerado, sem pílulas ── */
   .hs-sidebar {
     width: 220px;
     flex-shrink: 0;
-    background: #0A0806;
-    border-right: 1px solid rgba(243,239,234,0.06);
+    background: var(--ds-preto);
+    border-right: 1px solid rgba(237,230,214,0.12);
     display: flex;
     flex-direction: column;
-    padding: 24px 14px;
+    padding: 28px 16px 22px;
     position: fixed;
     top: 0;
     left: 0;
     height: 100vh;
+    box-sizing: border-box;
     z-index: 50;
+    /* fica parado durante a transição de página */
+    view-transition-name: hs-menu;
   }
 
-  .hs-logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 10px;
-    margin-bottom: 36px;
-  }
-  .hs-logo-word {
-    font-size: 1rem;
-    font-weight: 900;
-    letter-spacing: 0.14em;
-    color: #D4A820;
-  }
-  .hs-logo-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #D4A820;
-    flex-shrink: 0;
-  }
+  .hs-logo { display: flex; align-items: center; gap: 10px; padding: 0 6px; margin-bottom: 38px; }
+  .hs-logo-word { font-family: var(--f-titulo); font-size: 1.7rem; line-height: 1; letter-spacing: 0.08em; color: var(--ds-papel); }
 
   .hs-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 
@@ -67,93 +53,68 @@ const css = `
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 11px 12px;
-    border-radius: 10px;
+    padding: 10px 12px;
     border: none;
+    border-radius: 0;
     background: transparent;
-    color: rgba(243,239,234,0.35);
-    font-family: inherit;
-    font-size: 0.84rem;
-    font-weight: 500;
+    color: var(--ds-cinza);
+    font-family: var(--f-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     cursor: pointer;
     text-align: left;
-    transition: color 0.15s, background 0.15s;
-    position: relative;
-    letter-spacing: 0.01em;
+    transition: color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
   }
-  .hs-nav-item:hover {
-    color: rgba(243,239,234,0.75);
-    background: rgba(243,239,234,0.04);
+  @media (hover: hover) {
+    .hs-nav-item:hover { color: var(--ds-papel); }
   }
-  .hs-nav-item.on {
-    color: #F3EFEA;
-    background: rgba(212,168,32,0.08);
-  }
-  .hs-nav-item.on::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 20%;
-    bottom: 20%;
-    width: 2.5px;
-    background: #D4A820;
-    border-radius: 0 2px 2px 0;
-  }
-  .hs-nav-icon {
-    width: 18px;
-    height: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    opacity: 0.6;
-  }
-  .hs-nav-item.on .hs-nav-icon { opacity: 1; }
+  .hs-nav-item:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 2px; }
+  /* ativo: texto claro e um quadradinho dourado — nada de bloco */
+  .hs-nav-item::before { content: ''; width: 6px; height: 6px; flex-shrink: 0; background: transparent; }
+  .hs-nav-item.on { color: var(--ds-papel); }
+  .hs-nav-item.on::before { background: var(--ds-ouro); }
+  .hs-nav-icon { display: none; width: 20px; height: 20px; align-items: center; justify-content: center; flex-shrink: 0; }
 
-  .hs-divider {
-    height: 1px;
-    background: rgba(243,239,234,0.06);
-    margin: 12px 0;
-  }
+  .hs-divider { border-top: 1px solid rgba(237,230,214,0.12); margin: 14px 0; }
 
-  .hs-bottom { display: flex; flex-direction: column; gap: 4px; }
+  .hs-bottom { display: flex; flex-direction: column; gap: 6px; }
 
   .hs-user {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: 10px;
+    padding: 8px 10px;
     cursor: pointer;
-    margin-bottom: 4px;
     width: 100%;
     background: none;
-    border: none;
+    border: 2px solid transparent;
+    border-radius: 0;
     font-family: inherit;
     text-align: left;
-    transition: background 0.15s;
+    transition: border-color 0.15s;
   }
-  .hs-user:hover { background: rgba(243,239,234,0.06); }
-  .hs-user.on { background: rgba(212,168,32,0.08); }
-  .hs-user.on .hs-user-name { color: #F3EFEA; }
+  .hs-user.on .hs-user-name { color: var(--ds-ouro); }
+  .hs-user:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 2px; }
   .hs-avatar {
     width: 30px;
     height: 30px;
-    border-radius: 50%;
-    background: #F2DE7A;
-    border: none;
+    background: var(--ds-ouro);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: #0A0800;
+    font-family: var(--f-titulo);
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    color: var(--ds-preto);
     flex-shrink: 0;
   }
   .hs-user-name {
-    font-size: 0.8rem;
+    font-family: var(--f-mono);
+    font-size: 0.76rem;
     font-weight: 600;
-    color: rgba(243,239,234,0.7);
+    color: var(--ds-papel);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -163,27 +124,28 @@ const css = `
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 12px;
-    border-radius: 10px;
+    padding: 8px 12px;
     border: none;
+    border-radius: 0;
     background: transparent;
-    color: rgba(243,239,234,0.25);
-    font-family: inherit;
-    font-size: 0.78rem;
-    font-weight: 500;
+    color: var(--ds-cinza);
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     cursor: pointer;
     text-align: left;
-    transition: color 0.15s, background 0.15s;
+    transition: color 0.15s;
   }
-  .hs-action:hover {
-    color: rgba(243,239,234,0.6);
-    background: rgba(243,239,234,0.04);
-  }
+  .hs-action:hover { color: var(--ds-vermelho-claro, #F07A64); }
+  .hs-action:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 2px; }
 
-  /* ── MAIN ── */
+  /* ── PÁGINA ── */
   .hs-main {
     margin-left: 220px;
     flex: 1;
+    min-width: 0;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -203,12 +165,40 @@ const css = `
   }
   .hs-main input, .hs-main select, .hs-main textarea { color: inherit; background-color: transparent; }
   .hs-main select option { color: #111; }
+
+  /* a folha de cada tela entra "impressa" de cima para baixo */
+  .hs-folha {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    animation: ds-imprime 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  /* e uma faixa dourada corre no topo, como a cabeça da impressora */
+  .hs-faixa {
+    position: fixed;
+    top: 0;
+    left: 220px;
+    right: 0;
+    height: 3px;
+    background: var(--ds-ouro);
+    transform-origin: 0 50%;
+    z-index: 60;
+    pointer-events: none;
+    animation: ds-faixa 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+
   .hs-page-head { padding: 28px 32px 0; }
-  .hs-page-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em; margin: 0; color: #F3EFEA; }
-  .hs-page-sub { font-size: 0.8rem; color: rgba(243,239,234,0.45); margin: 4px 0 0; }
+  .hs-page-title { font-family: var(--f-titulo); font-weight: 400; font-size: 2rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; margin: 0; color: var(--ds-papel); }
+  .hs-page-sub { font-family: var(--f-mono); font-size: 0.78rem; color: var(--ds-cinza); margin: 8px 0 0; }
   .hs-page-body { padding: 16px 32px 40px; }
 
-  /* ── MOBILE ── */
+  @media (prefers-reduced-motion: reduce) {
+    .hs-folha, .hs-faixa { animation: none; }
+    .hs-faixa { display: none; }
+  }
+
+  /* ── CELULAR: o menu vira a barra de baixo ── */
   @media (max-width: 860px) {
     .hs { flex-direction: column; }
     .hs-sidebar {
@@ -220,40 +210,34 @@ const css = `
       width: 100%;
       height: auto;
       flex-direction: row;
-      padding: 10px 12px env(safe-area-inset-bottom);
+      padding: 8px 8px env(safe-area-inset-bottom);
       border-right: none;
-      border-top: 1px solid rgba(243,239,234,0.08);
+      border-top: 1px solid rgba(237,230,214,0.12);
       align-items: center;
       gap: 0;
     }
     .hs-logo { display: none; }
-    .hs-nav {
-      flex-direction: row;
-      flex: 1;
-      justify-content: space-around;
-      gap: 0;
-    }
+    .hs-nav { flex-direction: row; flex: 1; min-width: 0; justify-content: space-around; gap: 2px; }
+    /* quatro rótulos em mono num telefone de 360 px: o item encolhe junto */
     .hs-nav-item {
+      flex: 1 1 0;
+      min-width: 0;
       flex-direction: column;
       align-items: center;
       gap: 4px;
-      padding: 8px 12px;
-      font-size: 0.65rem;
-      border-radius: 8px;
+      padding: 7px 2px;
+      font-size: 0.52rem;
+      letter-spacing: 0;
+      text-align: center;
     }
-    .hs-nav-item.on::before { display: none; }
-    .hs-nav-item.on {
-      background: transparent;
-      color: #D4A820;
-    }
-    .hs-nav-item.on .hs-nav-icon { opacity: 1; color: #D4A820; }
-    .hs-nav-icon { width: 20px; height: 20px; }
+    .hs-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hs-nav-item::before { display: none; }
+    .hs-nav-item.on .hs-nav-icon { color: var(--ds-ouro); }
+    .hs-nav-icon { display: flex; }
     .hs-divider { display: none; }
     .hs-bottom { display: none; }
-    .hs-main {
-      margin-left: 0;
-      padding-bottom: 70px;
-    }
+    .hs-main { margin-left: 0; padding-bottom: 70px; }
+    .hs-faixa { left: 0; }
   }
 `;
 
@@ -301,6 +285,11 @@ const navItems = [
 
 export const AppShell: React.FC<AppShellProps> = ({ current, children, title, subtitle }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const irPara = (caminho: string) => {
+    if (caminho === location.pathname) return;
+    navegarComTransicao(navigate, caminho);
+  };
   const [, forceUpdate] = useState(0);
 
   const userName = localStorage.getItem('user_name') || '';
@@ -339,11 +328,13 @@ export const AppShell: React.FC<AppShellProps> = ({ current, children, title, su
             {navItems.map(item => (
               <button
                 key={item.key}
+                type="button"
+                aria-current={current === item.key ? 'page' : undefined}
                 className={`hs-nav-item${current === item.key ? ' on' : ''}`}
-                onClick={() => navigate(item.path)}
+                onClick={() => irPara(item.path)}
               >
-                <span className="hs-nav-icon">{item.icon}</span>
-                {item.label}
+                <span className="hs-nav-icon" aria-hidden="true">{item.icon}</span>
+                <span className="hs-nav-label">{item.label}</span>
               </button>
             ))}
           </nav>
@@ -351,11 +342,11 @@ export const AppShell: React.FC<AppShellProps> = ({ current, children, title, su
           <div className="hs-divider" />
 
           <div className="hs-bottom">
-            <button className={`hs-user${current === 'profile' ? ' on' : ''}`} onClick={() => navigate('/profile')}>
+            <button type="button" className={`hs-user${current === 'profile' ? ' on' : ''}`} onClick={() => irPara('/profile')}>
               <div className="hs-avatar">{initials}</div>
               <span className="hs-user-name">{displayName}</span>
             </button>
-            <button className="hs-action" onClick={handleLogout}>
+            <button type="button" className="hs-action" onClick={handleLogout}>
               <IconLogout />
               Sair
             </button>
@@ -363,15 +354,18 @@ export const AppShell: React.FC<AppShellProps> = ({ current, children, title, su
         </aside>
 
         <main className="hs-main">
-          {title ? (
-            <>
-              <header className="hs-page-head">
-                <h1 className="hs-page-title">{title}</h1>
-                {subtitle && <p className="hs-page-sub">{subtitle}</p>}
-              </header>
-              <div className="hs-page-body">{children}</div>
-            </>
-          ) : children}
+          <span className="hs-faixa" aria-hidden="true" key={`faixa-${location.pathname}`} />
+          <div className="hs-folha" key={location.pathname}>
+            {title ? (
+              <>
+                <header className="hs-page-head">
+                  <h1 className="hs-page-title">{title}</h1>
+                  {subtitle && <p className="hs-page-sub">{subtitle}</p>}
+                </header>
+                <div className="hs-page-body">{children}</div>
+              </>
+            ) : children}
+          </div>
         </main>
       </div>
     </>

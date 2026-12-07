@@ -405,6 +405,15 @@ export const GRUPOS_DE_FERRAMENTAS: GrupoDeFerramentas[] = [
           'Estou no ritmo de cada meta? Quanto preciso guardar por mês em cada uma para chegar no prazo e qual devo priorizar?'),
       },
       {
+        ferramenta: 'manage_goals',
+        titulo: 'Nova meta',
+        descricao: 'Crie uma meta ou registre um aporte, direto pelo chat.',
+        pergunta: 'Quero criar uma meta financeira. Me ajude a definir o valor e o prazo.',
+        refinar: c => juntar(frase.renda(c), frase.metas(c),
+          'Quero criar uma meta nova. Me pergunte o nome, o valor e o prazo, diga quanto preciso guardar por mês',
+          'para chegar lá com o que sobra hoje e crie a meta depois que eu confirmar.'),
+      },
+      {
         ferramenta: 'get_monthly_challenges',
         titulo: 'Desafios do mês',
         descricao: 'Os desafios ativos e o seu progresso.',

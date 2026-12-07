@@ -7,155 +7,130 @@ import { feedApi } from '../api/feed';
 import { estrategiasApi } from '../api/estrategias';
 import { painelApi } from '../api/painel';
 import { isDemoMode } from '../utils/demoMode';
-import { fmtBRL, montarFeed, totaisDoFeed, type CardType, type FeedCard } from '../utils/montarFeed';
+import { navegarComTransicao } from '../utils/transicao';
+import { fmtBRL, montarFeed, totaisDoFeed, type FeedCard } from '../utils/montarFeed';
 
+/* Identidade Dossiê, versão mínima (tokens em styles/globals.css). O feed é das
+   oportunidades: verde, em caixas de canto reto com um fio de cor no topo. Os
+   alertas ficam embaixo, em vermelho, recolhidos atrás de uma setinha; abertos,
+   cada um é uma linha separada por um fio. Verde e vermelho aqui são os tons
+   claros, legíveis sobre o preto (os --ds-verde/--ds-vermelho são para o papel). */
 const css = `
+  .fp { --fp-verde: #2EC8A4; --fp-vermelho: #F07A64; font-family: var(--f-texto); display: flex; flex-direction: column; min-height: 100vh; background: var(--ds-preto); color: var(--ds-papel); padding: 48px 48px 64px; gap: 48px; box-sizing: border-box; max-width: 1120px; }
 
-  .fp { font-family: 'Satoshi', system-ui, sans-serif; display: flex; flex-direction: column; min-height: 100vh; background: #0A0806; padding: 28px 28px 40px; gap: 20px; }
+  .fp-eyebrow { font-family: var(--f-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-cinza); margin-bottom: 14px; }
+  .fp-title { font-family: var(--f-titulo); font-weight: 400; font-size: clamp(2rem, 4.2vw, 2.8rem); line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: var(--ds-papel); margin: 0; }
+  .fp-title em { font-style: normal; color: var(--ds-ouro); }
 
-  /* Topo */
-  .fp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
-  .fp-eyebrow { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #D4A820; margin-bottom: 6px; }
-  .fp-title { font-size: 1.6rem; font-weight: 900; color: #F3EFEA; letter-spacing: -0.04em; line-height: 1; }
-  .fp-title em { font-style: normal; color: #D4A820; }
+  /* Resumo: o total grande e duas linhas */
+  .fp-resumo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 48px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid rgba(237,230,214,0.12); }
+  .fp-total { display: flex; flex-direction: column; gap: 10px; }
+  .fp-total-rotulo, .fp-linha-rotulo { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ds-cinza); }
+  .fp-total-valor { font-family: var(--f-titulo); font-size: clamp(2.8rem, 6vw, 4.2rem); line-height: 0.9; font-variant-numeric: tabular-nums; }
+  .fp-linhas { display: flex; flex-direction: column; }
+  .fp-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid rgba(237,230,214,0.08); }
+  .fp-linha:first-child { border-top: none; }
+  .fp-linha-valor { font-family: var(--f-mono); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fp-linha-valor.perda { color: var(--fp-vermelho); }
+  .fp-linha-valor.ganho { color: var(--fp-verde); }
+  .fp-rodape { grid-column: 1 / -1; font-family: var(--f-mono); font-size: 0.7rem; color: var(--ds-cinza); margin: 0; }
 
-  /* Hero — resumo + gráfico comparativo */
-  .fp-hero {
-    display: grid; grid-template-columns: 1fr 1.3fr; gap: 26px;
-    background: linear-gradient(135deg, #14110C 0%, #0F0D0A 100%);
-    border: 1px solid rgba(243,239,234,0.08);
-    border-radius: 20px;
-    padding: 26px 28px;
-    position: relative;
-    overflow: hidden;
+  /* Oportunidades: o conteúdo principal */
+  .fp-opps { display: flex; flex-direction: column; gap: 18px; }
+  .fp-opps-head { display: flex; align-items: baseline; gap: 12px; }
+  .fp-opps-titulo { font-family: var(--f-titulo); font-weight: 400; font-size: 1.6rem; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: var(--fp-verde); margin: 0; }
+  .fp-contagem { font-family: var(--f-mono); font-size: 0.72rem; color: var(--ds-cinza); font-variant-numeric: tabular-nums; }
+  .fp-opps-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+
+  .fp-opp {
+    display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box; width: 100%;
+    padding: 22px 22px 20px; text-align: left; font-family: inherit; color: inherit;
+    background: rgba(237,230,214,0.025); border: 1px solid rgba(237,230,214,0.10); border-top: 2px solid var(--fp-verde);
+    transition: border-color 0.18s, background 0.18s;
   }
-  .fp-hero::before {
-    content: '';
-    position: absolute; top: -60px; right: -60px;
-    width: 220px; height: 220px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(212,168,32,0.16), transparent 70%);
-    pointer-events: none;
+  .fp-opp.expansivel { cursor: pointer; }
+  /* aberta, a caixa cresce para baixo; as vizinhas mantêm a altura delas */
+  .fp-opps-grade:has(> .aberto) { align-items: start; }
+  .fp-opp.aberto { border-color: rgba(46,200,164,0.45); border-top-color: var(--fp-verde); background: rgba(46,200,164,0.04); }
+  .fp-opp:focus-visible { outline: 2px solid var(--fp-verde); outline-offset: 3px; }
+  .fp-opp-tag { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fp-verde); }
+  .fp-opp-valor { font-family: var(--f-titulo); font-size: clamp(1.7rem, 3vw, 2.1rem); line-height: 1; color: var(--ds-papel); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .fp-opp-titulo { font-size: 0.98rem; font-weight: 500; line-height: 1.35; }
+  .fp-opp-desc { font-family: var(--f-mono); font-size: 0.72rem; line-height: 1.5; color: var(--ds-cinza); }
+  .fp-opp-mais { margin-top: auto; padding-top: 6px; font-family: var(--f-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-cinza); transition: color 0.15s; }
+  .fp-opp .fp-card-detalhe { margin-top: 0; max-width: 640px; }
+  .fp-opp .fp-card-acao { color: var(--fp-verde); }
+
+  /* Alertas: recolhidos embaixo */
+  .fp-alertas { display: flex; flex-direction: column; border-top: 1px solid rgba(237,230,214,0.12); }
+  .fp-alertas-toggle {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 18px 0; background: none; border: none; cursor: pointer;
+    font-family: var(--f-mono); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fp-vermelho); text-align: left;
   }
-  .fp-hero-main { display: flex; flex-direction: column; justify-content: center; gap: 6px; position: relative; z-index: 1; }
-  .fp-hero-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(243,239,234,0.35); }
-  .fp-hero-value { font-size: 2.3rem; font-weight: 900; letter-spacing: -0.05em; color: #F3EFEA; font-variant-numeric: tabular-nums; line-height: 1.05; }
-  .fp-hero-sub { font-size: 0.78rem; color: rgba(243,239,234,0.3); max-width: 240px; line-height: 1.4; }
+  .fp-alertas-toggle:focus-visible { outline: 2px solid var(--fp-vermelho); outline-offset: 3px; }
+  .fp-alertas-toggle .fp-contagem { letter-spacing: 0; }
+  .fp-seta { margin-left: auto; display: flex; transition: transform 0.22s ease; }
+  .fp-alertas-toggle[aria-expanded="true"] .fp-seta { transform: rotate(180deg); }
+  .fp-alertas-lista { display: flex; flex-direction: column; border-top: 1px solid rgba(237,230,214,0.08); animation: fp-abre 0.24s ease; }
+  @keyframes fp-abre { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
-  .fp-hero-chart { display: flex; flex-direction: column; justify-content: center; gap: 16px; position: relative; z-index: 1; }
-  .fp-bar-row { display: flex; align-items: center; gap: 12px; }
-  .fp-bar-icon { flex-shrink: 0; display: flex; }
-  .fp-bar-icon.red  { color: #F07A64; }
-  .fp-bar-icon.gold { color: #D4A820; }
-  .fp-bar-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-  .fp-bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .fp-bar-label { font-size: 0.76rem; font-weight: 600; color: rgba(243,239,234,0.55); }
-  .fp-bar-val { font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-  .fp-bar-val.red  { color: #F07A64; }
-  .fp-bar-val.gold { color: #D4A820; }
-  .fp-bar-track { height: 7px; border-radius: 4px; background: rgba(243,239,234,0.06); overflow: hidden; }
-  .fp-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
-  .fp-bar-fill.red  { background: linear-gradient(90deg, #F07A64, #F0A090); }
-  .fp-bar-fill.gold { background: linear-gradient(90deg, #D4A820, #F0C840); }
-
-  /* Grid de cards */
-  .fp-grid { display: flex; flex-direction: column; gap: 10px; }
-
-  /* Card de alerta/oportunidade — simples: ícone numa bolha colorida, título,
-     uma linha de contexto, valor em destaque e um selo. Toque abre o detalhe. */
+  /* Alerta = uma linha */
   .fp-card {
-    display: flex; align-items: center; gap: 14px;
-    background: #100E0B;
-    border: 1px solid rgba(243,239,234,0.07);
-    border-radius: 14px;
-    padding: 14px 16px;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-    cursor: default; text-align: left; width: 100%; font-family: inherit; color: inherit;
+    padding: 16px 0; display: flex; flex-direction: column; gap: 5px;
+    border-bottom: 1px solid rgba(237,230,214,0.08);
+    text-align: left; width: 100%; box-sizing: border-box; font-family: inherit; color: inherit; background: none;
   }
   .fp-card.expansivel { cursor: pointer; }
-  .fp-card:hover { transform: translateY(-1px); border-color: rgba(243,239,234,0.13); box-shadow: 0 10px 24px rgba(0,0,0,0.32); }
-  .fp-card:focus-visible { outline: 2px solid rgba(212,168,32,0.6); outline-offset: 2px; }
-  .fp-card.aberto { background: #13110D; border-color: rgba(243,239,234,0.12); }
-
-  .fp-card-icon {
-    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-    width: 38px; height: 38px; border-radius: 12px; align-self: flex-start;
-  }
-  .fp-card.alert .fp-card-icon { color: #F07A64; background: rgba(240,122,100,0.12); }
-  .fp-card.warn  .fp-card-icon { color: #ECB040; background: rgba(236,176,64,0.12); }
-  .fp-card.good  .fp-card-icon { color: #2EC8A4; background: rgba(46,200,164,0.12); }
-  .fp-card.gold  .fp-card-icon { color: #D4A820; background: rgba(212,168,32,0.12); }
-  .fp-card.info  .fp-card-icon { color: #60B0F2; background: rgba(96,176,242,0.12); }
-
-  .fp-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  /* até 2 linhas antes de cortar: no celular o valor e o selo ocupam a direita */
-  .fp-card-title, .fp-card-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .fp-card-title { font-size: 0.9rem; font-weight: 700; color: #F3EFEA; line-height: 1.3; }
-  .fp-card-desc  { font-size: 0.76rem; color: rgba(243,239,234,0.52); line-height: 1.4; }
-  .fp-card-detalhe {
-    font-size: 0.76rem; line-height: 1.55; color: rgba(243,239,234,0.66);
-    margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(243,239,234,0.07);
-  }
-
+  .fp-card:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 4px; }
+  .fp-card-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-width: 0; }
+  .fp-card-title { font-size: 0.95rem; font-weight: 500; line-height: 1.35; min-width: 0; transition: color 0.15s; }
+  .fp-card-amount { font-family: var(--f-mono); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fp-card-desc { font-family: var(--f-mono); font-size: 0.72rem; line-height: 1.5; color: var(--ds-cinza); min-width: 0; }
+  .fp-card-tag { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+  .fp-card.alert .fp-card-tag { color: var(--fp-vermelho); }
+  .fp-card.warn  .fp-card-tag { color: #ECB040; }
+  .fp-card.good  .fp-card-tag { color: var(--fp-verde); }
+  .fp-card.gold  .fp-card-tag { color: var(--ds-ouro); }
+  .fp-card.info  .fp-card-tag { color: #60B0F2; }
+  .fp-card-detalhe { font-size: 0.82rem; line-height: 1.6; color: var(--ds-cinza); margin-top: 6px; }
   .fp-card-acao {
     display: inline-block; margin-left: 6px; padding: 0; border: none; background: none; cursor: pointer;
-    font-family: inherit; font-size: 0.76rem; font-weight: 700; color: #D4A820;
+    font-family: var(--f-mono); font-size: 0.74rem; color: var(--ds-ouro);
   }
-  .fp-card-acao:hover { text-decoration: underline; }
-  .fp-card-acao:focus-visible { outline: 2px solid rgba(212,168,32,0.6); outline-offset: 2px; border-radius: 4px; }
-
-  .fp-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; align-self: flex-start; }
-  .fp-card-amount { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-  .fp-card.alert .fp-card-amount { color: #F07A64; }
-  .fp-card.warn  .fp-card-amount { color: #ECB040; }
-  .fp-card.good  .fp-card-amount { color: #2EC8A4; }
-  .fp-card.gold  .fp-card-amount { color: #D4A820; }
-  .fp-card.info  .fp-card-amount { color: #60B0F2; }
-
-  .fp-chip {
-    display: inline-block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.06em; white-space: nowrap;
-    padding: 3px 8px; border-radius: 999px;
+  .fp-card-acao:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 2px; }
+  .fp-card.aberto .fp-card-title { color: var(--ds-ouro); }
+  @media (hover: hover) {
+    .fp-card.expansivel:hover .fp-card-title { color: var(--ds-ouro); }
+    .fp-opp.expansivel:hover { border-color: rgba(46,200,164,0.45); border-top-color: var(--fp-verde); }
+    .fp-opp.expansivel:hover .fp-opp-mais { color: var(--fp-verde); }
+    .fp-alertas-toggle:hover .fp-alertas-rotulo { text-decoration: underline; text-underline-offset: 4px; }
+    .fp-card-acao:hover, .fp-cta-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
   }
-  .fp-card.alert .fp-chip { color: #F07A64; background: rgba(240,122,100,0.12); }
-  .fp-card.warn  .fp-chip { color: #ECB040; background: rgba(236,176,64,0.12); }
-  .fp-card.good  .fp-chip { color: #2EC8A4; background: rgba(46,200,164,0.12); }
-  .fp-card.gold  .fp-chip { color: #D4A820; background: rgba(212,168,32,0.12); }
-  .fp-card.info  .fp-chip { color: #60B0F2; background: rgba(96,176,242,0.12); }
+  @media (prefers-reduced-motion: reduce) {
+    .fp-alertas-lista { animation: none; }
+    .fp-seta, .fp-opp { transition: none; }
+  }
 
-  .fp-section-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(243,239,234,0.4); margin: 4px 0 2px; }
+  /* Demonstração, vazio, carregando */
+  .fp-demo { font-family: var(--f-mono); font-size: 0.7rem; color: var(--ds-cinza); }
+  .fp-empty { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+  .fp-empty-title { font-family: var(--f-titulo); font-size: 1.3rem; text-transform: uppercase; }
+  .fp-empty-sub { font-family: var(--f-mono); font-size: 0.76rem; color: var(--ds-cinza); line-height: 1.6; }
+  .fp-skel { background: rgba(237,230,214,0.05); animation: fp-pulse 1.2s ease-in-out infinite; }
+  @keyframes fp-pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
 
-  /* Alertas e Oportunidades lado a lado — dá pra ver as duas sem rolar */
-  .fp-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-  .fp-columns.single { grid-template-columns: 1fr; }
-  .fp-column { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-
-  /* Demo banner — texto simples, sem caixa */
-  .fp-demo { display: flex; align-items: center; gap: 8px; font-size: 0.73rem; color: rgba(243,239,234,0.35); font-style: italic; padding: 2px 2px; }
-  .fp-demo-dot { width: 5px; height: 5px; border-radius: 2px; background: #D4A820; flex-shrink: 0; }
-
-  /* Empty state */
-  .fp-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 48px 16px; gap: 8px; background: #100E0B; border: 1px solid rgba(243,239,234,0.07); border-radius: 14px; }
-  .fp-empty-icon { color: rgba(243,239,234,0.3); margin-bottom: 2px; }
-  .fp-empty-title { font-size: 0.9rem; font-weight: 700; color: rgba(243,239,234,0.5); }
-  .fp-empty-sub { font-size: 0.78rem; color: rgba(243,239,234,0.28); max-width: 320px; line-height: 1.6; }
-
-  /* Skeleton */
-  .fp-skel { background: rgba(243,239,234,0.05); border-radius: 12px; animation: fp-pulse 1.4s ease-in-out infinite; }
-  @keyframes fp-pulse { 0%,100%{opacity:0.35} 50%{opacity:0.7} }
-
-  /* CTA */
-  .fp-cta { display: flex; align-items: center; justify-content: space-between; gap: 20px; background: rgba(212,168,32,0.06); border: 1px solid rgba(212,168,32,0.14); border-radius: 12px; padding: 16px 20px; }
-  .fp-cta-text { font-size: 0.85rem; font-weight: 700; color: rgba(243,239,234,0.65); }
-  .fp-cta-sub  { font-size: 0.7rem; color: rgba(243,239,234,0.25); margin-top: 2px; }
-  .fp-cta-btn  { padding: 8px 16px; background: #D4A820; color: #0A0800; border: none; border-radius: 8px; font-family: inherit; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; transition: background 0.15s; flex-shrink: 0; }
-  .fp-cta-btn:hover { background: #E8C030; }
+  /* Conectar banco */
+  .fp-cta { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-top: 20px; border-top: 1px solid rgba(237,230,214,0.12); }
+  .fp-cta-text { font-size: 0.95rem; font-weight: 500; }
+  .fp-cta-sub  { font-family: var(--f-mono); font-size: 0.68rem; color: var(--ds-cinza); margin-top: 4px; }
+  .fp-cta-btn  { padding: 0; background: none; border: none; color: var(--ds-ouro); font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; }
+  .fp-cta-btn:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 3px; }
 
   @media (max-width: 860px) {
-    .fp { padding: 16px 14px 32px; }
-    .fp-top { flex-direction: column; align-items: flex-start; }
-    .fp-hero { grid-template-columns: 1fr; }
-    .fp-columns { grid-template-columns: 1fr; }
-    .fp-cta { flex-direction: column; align-items: flex-start; }
-    .fp-cta-btn { width: 100%; text-align: center; }
+    .fp { padding: 28px 18px 40px; gap: 36px; }
+    .fp-resumo { grid-template-columns: minmax(0, 1fr); }
+    .fp-opp { padding: 18px 18px 16px; }
+    .fp-cta { flex-direction: column; align-items: flex-start; gap: 10px; }
   }
 `;
 
@@ -173,87 +148,63 @@ const DEMO_OPP: FeedCard[] = [
   { key: 'd7', coluna: 'oportunidades', type: 'gold', title: 'Portabilidade de crédito',          desc: '3,2% a.m. atual → oferta 1,9% a.m.',  amount: '−R$ 380/mês', tag: 'NOVA OFERTA', impacto: 'ganho', impactoAnual: 4560 },
 ];
 
-// ─── Ícones por tipo de card (sem emoji, sem glifo unicode solto) ────────────
-function TypeIcon({ type }: { type: CardType }) {
-  switch (type) {
-    case 'alert':
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M12 3v10M12 21a1.4 1.4 0 1 1 0-2.8A1.4 1.4 0 0 1 12 21Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-        </svg>
-      );
-    case 'warn':
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8"/>
-          <path d="M12 7.5v5.2l3.2 1.9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      );
-    case 'good':
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M4 15l5-5 4 4 7-8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M15 6h5v5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      );
-    case 'gold':
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.8"/>
-          <path d="M12 8v8M9.5 10a2.5 2 0 0 1 2.5-1.5c1.4 0 2.5.7 2.5 1.7s-1.1 1.4-2.5 1.8c-1.4.4-2.5.9-2.5 1.8 0 1 1.1 1.7 2.5 1.7a2.5 2 0 0 0 2.5-1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-        </svg>
-      );
-    default:
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8"/>
-          <path d="M12 11v5.5M12 7.8v.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-        </svg>
-      );
-  }
-}
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
-function FeedCardView({ card, onAbrir }: { card: FeedCard; onAbrir?: (card: FeedCard) => void }) {
+/** Alerta vira uma linha; oportunidade vira uma caixa. Os dois abrem a frase
+ *  completa ao toque, quando ela existe. */
+function FeedCardView({ card, variante, onAbrir }: {
+  card: FeedCard; variante: 'linha' | 'caixa'; onAbrir?: (card: FeedCard) => void;
+}) {
   const navigate = useNavigate();
   const [aberto, setAberto] = useState(false);
   const expansivel = !!card.detalhe;
   // A tela de ação só aparece se for outra: o card de poupança aponta para o próprio feed.
   const rota = card.rota && card.rota !== '/feed' ? card.rota : null;
-  const conteudo = (
+  const detalhe = aberto && card.detalhe && (
+    <div className="fp-card-detalhe">
+      {card.detalhe}
+      {rota && (
+        <button type="button" className="fp-card-acao"
+          onClick={(e) => { e.stopPropagation(); navegarComTransicao(navigate, rota); }}
+          onKeyDown={(e) => e.stopPropagation()}>
+          Ver detalhes →
+        </button>
+      )}
+    </div>
+  );
+  const conteudo = variante === 'caixa' ? (
     <>
-      <div className="fp-card-icon"><TypeIcon type={card.type} /></div>
-      <div className="fp-card-body">
+      {card.tag && <span className="fp-opp-tag">{card.tag}</span>}
+      {card.amount && <div className="fp-opp-valor">{card.amount}</div>}
+      <div className="fp-opp-titulo">{card.title}</div>
+      {card.desc && <div className="fp-opp-desc">{card.desc}</div>}
+      {detalhe}
+      {expansivel && !aberto && <span className="fp-opp-mais" aria-hidden="true">Ver mais ↓</span>}
+    </>
+  ) : (
+    <>
+      <div className="fp-card-linha">
         <div className="fp-card-title">{card.title}</div>
-        {card.desc && <div className="fp-card-desc">{card.desc}</div>}
-        {aberto && card.detalhe && (
-          <div className="fp-card-detalhe">
-            {card.detalhe}
-            {rota && (
-              <button type="button" className="fp-card-acao"
-                onClick={(e) => { e.stopPropagation(); navigate(rota); }}
-                onKeyDown={(e) => e.stopPropagation()}>
-                Ver detalhes →
-              </button>
-            )}
-          </div>
-        )}
+        {card.amount && <div className="fp-card-amount">{card.amount}</div>}
       </div>
-      {(card.amount || card.tag) && (
-        <div className="fp-card-right">
-          {card.amount && <div className="fp-card-amount">{card.amount}</div>}
-          {card.tag    && <span className="fp-chip">{card.tag}</span>}
+      {(card.desc || card.tag) && (
+        <div className="fp-card-linha">
+          <div className="fp-card-desc">{card.desc}</div>
+          {card.tag && <span className="fp-card-tag">{card.tag}</span>}
         </div>
       )}
+      {detalhe}
     </>
   );
-  if (!expansivel) return <div className={`fp-card ${card.type}`}>{conteudo}</div>;
+  const classe = variante === 'caixa' ? 'fp-opp' : `fp-card ${card.type}`;
+  if (!expansivel) return <article className={classe}>{conteudo}</article>;
   const alternar = () => setAberto(v => {
     if (!v) onAbrir?.(card);
     return !v;
   });
   return (
     <div role="button" tabIndex={0} aria-expanded={aberto}
-      className={`fp-card expansivel ${card.type}${aberto ? ' aberto' : ''}`}
+      className={`${classe} expansivel${aberto ? ' aberto' : ''}`}
       onClick={alternar}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } }}>
       {conteudo}
@@ -299,9 +250,12 @@ export const FeedPage: React.FC = () => {
   const opps   = hasReal ? real.oportunidades : showDemo ? DEMO_OPP : [];
 
   const { perdido: alertsTotal, oportunidades: oppsTotal, total } = totaisDoFeed([...alerts, ...opps]);
-  const barMax = Math.max(alertsTotal, oppsTotal, 1);
   // Só chama para conectar quem ainda não conectou nenhum banco.
   const semBanco = conexoesQ.isSuccess && conexoesQ.data.total === 0;
+  const mes = MESES[new Date().getMonth()];
+  // Alertas começam recolhidos; só abrem sozinhos quando não há oportunidade para mostrar.
+  const [alertasAbertos, setAlertasAbertos] = useState<boolean | null>(null);
+  const mostrarAlertas = alertasAbertos ?? opps.length === 0;
   const registrarToque = (card: FeedCard) => {
     if (card.notificacao) void feedApi.evento(userId, card.notificacao, 'tapped');
   };
@@ -311,90 +265,81 @@ export const FeedPage: React.FC = () => {
       <style>{css}</style>
       <div className="fp">
 
-        {/* Topo */}
-        <div className="fp-top">
-          <div>
-            <div className="fp-eyebrow">Feed de Oportunidades</div>
-            <div className="fp-title">O que o banco<br />não te <em>conta</em>.</div>
-          </div>
-        </div>
+        <header>
+          <div className="fp-eyebrow">Dossiê de {mes}</div>
+          <h1 className="fp-title">O que o banco não te <em>conta.</em></h1>
+        </header>
 
         {!loading && !showEmpty && (
-          <div className="fp-hero">
-            <div className="fp-hero-main">
-              <span className="fp-hero-label">Identificado este mês</span>
-              <span className="fp-hero-value">{fmtBRL(total)}</span>
-              <span className="fp-hero-sub">por ano, entre tarifas que você paga e oportunidades que ainda não aproveitou.</span>
+          <section className="fp-resumo" aria-label="Resumo do que você perde">
+            <div className="fp-total">
+              <span className="fp-total-rotulo">Identificado este mês</span>
+              <span className="fp-total-valor">{fmtBRL(total)}</span>
             </div>
-            <div className="fp-hero-chart">
-              <div className="fp-bar-row">
-                <div className="fp-bar-icon red"><TypeIcon type="alert" /></div>
-                <div className="fp-bar-main">
-                  <div className="fp-bar-top">
-                    <span className="fp-bar-label">Perdido em tarifas</span>
-                    <span className="fp-bar-val red">{fmtBRL(alertsTotal)}</span>
-                  </div>
-                  <div className="fp-bar-track"><div className="fp-bar-fill red" style={{ width: `${Math.round((alertsTotal / barMax) * 100)}%` }} /></div>
-                </div>
+            <div className="fp-linhas">
+              <div className="fp-linha">
+                <span className="fp-linha-rotulo">Perdido em tarifas</span>
+                <span className="fp-linha-valor perda">{fmtBRL(alertsTotal)}</span>
               </div>
-              <div className="fp-bar-row">
-                <div className="fp-bar-icon gold"><TypeIcon type="gold" /></div>
-                <div className="fp-bar-main">
-                  <div className="fp-bar-top">
-                    <span className="fp-bar-label">Oportunidades disponíveis</span>
-                    <span className="fp-bar-val gold">{fmtBRL(oppsTotal)}</span>
-                  </div>
-                  <div className="fp-bar-track"><div className="fp-bar-fill gold" style={{ width: `${Math.round((oppsTotal / barMax) * 100)}%` }} /></div>
-                </div>
+              <div className="fp-linha">
+                <span className="fp-linha-rotulo">Oportunidades disponíveis</span>
+                <span className="fp-linha-valor ganho">{fmtBRL(oppsTotal)}</span>
               </div>
             </div>
-          </div>
+            <p className="fp-rodape">por ano, entre tarifas que você paga e oportunidades que ainda não aproveitou.</p>
+          </section>
         )}
 
         {showDemo && !loading && (
-          <div className="fp-demo">
-            <div className="fp-demo-dot" />
-            Modo demonstração — desative em Perfil para ver o estado real.
-          </div>
+          <div className="fp-demo">Modo demonstração — desative em Perfil para ver o estado real.</div>
         )}
 
         {loading ? (
-          <div className="fp-grid">
-            {[1,2,3,4,5].map(i => <div key={i} className="fp-skel" style={{ height: 72 }} />)}
+          <div className="fp-opps-grade" aria-busy="true" aria-label="Carregando">
+            {[1, 2, 3, 4].map(i => <div key={i} className="fp-skel" style={{ height: 150 }} />)}
           </div>
         ) : showEmpty ? (
           <div className="fp-empty">
-            <svg className="fp-empty-icon" width="30" height="30" viewBox="0 0 24 24" fill="none">
-              <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="1.6"/>
-              <path d="M20 20l-4.8-4.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
-            </svg>
             <div className="fp-empty-title">Nenhum alerta ou oportunidade ainda</div>
             <div className="fp-empty-sub">Conecte seu banco pra o HIVE analisar suas tarifas, assinaturas e oportunidades reais.</div>
           </div>
         ) : (
-          <div className={`fp-columns${alerts.length > 0 && opps.length > 0 ? '' : ' single'}`}>
-            {alerts.length > 0 && (
-              <div className="fp-column">
-                <div className="fp-section-label">Alertas</div>
-                <div className="fp-grid">
-                  {alerts.map((o) => (
-                    <FeedCardView key={o.key} card={o} onAbrir={registrarToque} />
+          <>
+            {opps.length > 0 && (
+              <section className="fp-opps" aria-labelledby="fp-opps-titulo">
+                <div className="fp-opps-head">
+                  <h2 id="fp-opps-titulo" className="fp-opps-titulo">Oportunidades</h2>
+                  <span className="fp-contagem">{opps.length}</span>
+                </div>
+                <div className="fp-opps-grade">
+                  {opps.map((o) => (
+                    <FeedCardView key={o.key} card={o} variante="caixa" onAbrir={registrarToque} />
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {opps.length > 0 && (
-              <div className="fp-column">
-                <div className="fp-section-label">Oportunidades</div>
-                <div className="fp-grid">
-                  {opps.map((o) => (
-                    <FeedCardView key={o.key} card={o} onAbrir={registrarToque} />
-                  ))}
-                </div>
-              </div>
+            {alerts.length > 0 && (
+              <section className="fp-alertas" aria-label="Alertas">
+                <button type="button" className="fp-alertas-toggle"
+                  aria-expanded={mostrarAlertas} aria-controls="fp-alertas-lista"
+                  onClick={() => setAlertasAbertos(!mostrarAlertas)}>
+                  <span className="fp-alertas-rotulo">Alertas</span>
+                  <span className="fp-contagem">{alerts.length}</span>
+                  <span className="fp-seta" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" /></svg>
+                  </span>
+                </button>
+                {mostrarAlertas && (
+                  <div id="fp-alertas-lista" className="fp-alertas-lista">
+                    {alerts.map((o) => (
+                      <FeedCardView key={o.key} card={o} variante="linha" onAbrir={registrarToque} />
+                    ))}
+                  </div>
+                )}
+              </section>
             )}
-          </div>
+          </>
         )}
 
         {semBanco && (
@@ -403,7 +348,7 @@ export const FeedPage: React.FC = () => {
               <div className="fp-cta-text">Conecte seu banco para alertas reais</div>
               <div className="fp-cta-sub">Open Finance · leitura apenas · criptografado</div>
             </div>
-            <button className="fp-cta-btn" onClick={() => navigate('/connections')}>Conectar banco →</button>
+            <button type="button" className="fp-cta-btn" onClick={() => navegarComTransicao(navigate, '/connections')}>Conectar banco →</button>
           </div>
         )}
       </div>

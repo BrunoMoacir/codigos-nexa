@@ -137,6 +137,8 @@ describe('FeedPage — motor de notificações e Raio-X', () => {
     notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [POUPANCA] });
     raioX.mockResolvedValue(RAIO_X);
     renderFeed();
+    // Com oportunidade na tela, os alertas ficam recolhidos atrás da setinha.
+    fireEvent.click(await screen.findByRole('button', { name: /Alertas/ }));
     expect(await screen.findByText('Tarifas e juros pagos ao banco')).toBeTruthy();
     expect(screen.getByText(/mais pesado: juros do rotativo/)).toBeTruthy();
     expect(valorDe('Perdido em tarifas')).toMatch(/R\$\s5\.630,28/);
@@ -184,5 +186,43 @@ describe('FeedPage — chamada para conectar banco', () => {
     conexoes.mockResolvedValue({ pluggy_configured: false, total: 0, data_source: 'none', connections: [] });
     renderFeed();
     expect(await screen.findByText('Conecte seu banco para alertas reais')).toBeTruthy();
+  });
+});
+
+describe('FeedPage — oportunidades em destaque, alertas recolhidos', () => {
+  it('com oportunidades, os alertas começam fechados e a setinha abre e fecha', async () => {
+    getAlerts.mockResolvedValue({ alerts: [ALERTA_DUPLICADO] });
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [POUPANCA] });
+    renderFeed();
+    expect(await screen.findByText('Sua poupança está perdendo R$ 704/ano')).toBeTruthy();
+
+    const setinha = screen.getByRole('button', { name: /Alertas/ });
+    expect(setinha.getAttribute('aria-expanded')).toBe('false');
+    expect(setinha.textContent).toContain('1');
+    expect(screen.queryByText('Possível cobrança em dobro')).toBeNull();
+
+    fireEvent.click(setinha);
+    expect(setinha.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Possível cobrança em dobro')).toBeTruthy();
+
+    fireEvent.click(setinha);
+    expect(screen.queryByText('Possível cobrança em dobro')).toBeNull();
+  });
+
+  it('as oportunidades vêm antes dos alertas', async () => {
+    getAlerts.mockResolvedValue({ alerts: [ALERTA_DUPLICADO] });
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [POUPANCA] });
+    renderFeed();
+    const titulo = await screen.findByRole('heading', { name: 'Oportunidades' });
+    const setinha = screen.getByRole('button', { name: /Alertas/ });
+    expect(titulo.compareDocumentPosition(setinha) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('sem oportunidade nenhuma, os alertas já aparecem abertos', async () => {
+    getAlerts.mockResolvedValue({ alerts: [ALERTA_DUPLICADO] });
+    renderFeed();
+    expect(await screen.findByText('Possível cobrança em dobro')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Alertas/ }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.queryByRole('heading', { name: 'Oportunidades' })).toBeNull();
   });
 });
