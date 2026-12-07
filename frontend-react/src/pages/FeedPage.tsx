@@ -10,112 +10,127 @@ import { isDemoMode } from '../utils/demoMode';
 import { navegarComTransicao } from '../utils/transicao';
 import { fmtBRL, montarFeed, totaisDoFeed, type FeedCard } from '../utils/montarFeed';
 
-/* Identidade Dossiê, versão enxuta (tokens em styles/globals.css): fichas de
-   papel sobre o preto, números em monoespaçada, um título forte. A sombra
-   dourada fica só no extrato e no toque — repetida em tudo, vira ruído. */
+/* Identidade Dossiê, versão mínima (tokens em styles/globals.css). O feed é das
+   oportunidades: verde, em caixas de canto reto com um fio de cor no topo. Os
+   alertas ficam embaixo, em vermelho, recolhidos atrás de uma setinha; abertos,
+   cada um é uma linha separada por um fio. Verde e vermelho aqui são os tons
+   claros, legíveis sobre o preto (os --ds-verde/--ds-vermelho são para o papel). */
 const css = `
-  .fp { font-family: var(--f-texto); display: flex; flex-direction: column; min-height: 100vh; background: var(--ds-preto); color: var(--ds-papel); padding: 40px 40px 56px; gap: 36px; box-sizing: border-box; max-width: 1200px; }
+  .fp { --fp-verde: #2EC8A4; --fp-vermelho: #F07A64; font-family: var(--f-texto); display: flex; flex-direction: column; min-height: 100vh; background: var(--ds-preto); color: var(--ds-papel); padding: 48px 48px 64px; gap: 48px; box-sizing: border-box; max-width: 1120px; }
 
-  /* Topo */
-  .fp-eyebrow { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-cinza); margin-bottom: 12px; }
-  .fp-title { font-family: var(--f-titulo); font-weight: 400; font-size: clamp(2.4rem, 5.5vw, 3.6rem); line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: var(--ds-papel); margin: 0; }
-  /* inline-block: o fundo dourado ocupa a própria linha e não sobe por cima da anterior */
-  .fp-title em { font-style: normal; display: inline-block; line-height: 1.02; background: var(--ds-ouro); color: var(--ds-preto); padding: 0 0.14em; }
+  .fp-eyebrow { font-family: var(--f-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-cinza); margin-bottom: 14px; }
+  .fp-title { font-family: var(--f-titulo); font-weight: 400; font-size: clamp(2rem, 4.2vw, 2.8rem); line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: var(--ds-papel); margin: 0; }
+  .fp-title em { font-style: normal; color: var(--ds-ouro); }
 
-  /* Extrato: o único bloco com sombra fixa */
-  .fp-extrato { position: relative; background: var(--ds-papel); color: var(--ds-tinta); box-shadow: var(--ds-sombra); padding: 26px 28px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 760px; box-sizing: border-box; }
-  .fp-linha { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
-  .fp-linha-rotulo { font-family: var(--f-mono); font-size: 0.82rem; }
-  .fp-linha.total .fp-linha-rotulo { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-  .fp-pontos { flex: 1; min-width: 16px; border-bottom: 2px dotted #A39B8C; margin-bottom: 5px; }
-  .fp-linha.total .fp-pontos { margin-bottom: 10px; }
-  .fp-linha-valor { font-family: var(--f-mono); font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .fp-linha.total .fp-linha-valor { font-family: var(--f-titulo); font-weight: 400; font-size: clamp(2.4rem, 5.5vw, 3.4rem); line-height: 0.9; }
-  .fp-linha-valor.perda { color: var(--ds-vermelho); }
-  .fp-linha-valor.ganho { color: var(--ds-verde); }
-  .fp-corte { border-top: 2px dashed var(--ds-tinta); margin: 4px 0; }
-  /* nota e carimbo dividem a última linha: o carimbo nunca cobre um número */
-  .fp-rodape-linha { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 2px; }
-  .fp-rodape { font-family: var(--f-mono); font-size: 0.72rem; color: var(--ds-apagado); flex: 1 1 260px; }
-  .fp-carimbo-grande {
-    flex-shrink: 0; margin-left: auto; transform: rotate(-7deg);
-    border: 2px solid var(--ds-vermelho); color: var(--ds-vermelho); padding: 2px 10px;
-    font-family: var(--f-titulo); font-size: 1.05rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.9; pointer-events: none;
-    animation: fp-carimba 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.3s backwards;
+  /* Resumo: o total grande e duas linhas */
+  .fp-resumo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 48px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid rgba(237,230,214,0.12); }
+  .fp-total { display: flex; flex-direction: column; gap: 10px; }
+  .fp-total-rotulo, .fp-linha-rotulo { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ds-cinza); }
+  .fp-total-valor { font-family: var(--f-titulo); font-size: clamp(2.8rem, 6vw, 4.2rem); line-height: 0.9; font-variant-numeric: tabular-nums; }
+  .fp-linhas { display: flex; flex-direction: column; }
+  .fp-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid rgba(237,230,214,0.08); }
+  .fp-linha:first-child { border-top: none; }
+  .fp-linha-valor { font-family: var(--f-mono); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fp-linha-valor.perda { color: var(--fp-vermelho); }
+  .fp-linha-valor.ganho { color: var(--fp-verde); }
+  .fp-rodape { grid-column: 1 / -1; font-family: var(--f-mono); font-size: 0.7rem; color: var(--ds-cinza); margin: 0; }
+
+  /* Oportunidades: o conteúdo principal */
+  .fp-opps { display: flex; flex-direction: column; gap: 18px; }
+  .fp-opps-head { display: flex; align-items: baseline; gap: 12px; }
+  .fp-opps-titulo { font-family: var(--f-titulo); font-weight: 400; font-size: 1.6rem; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: var(--fp-verde); margin: 0; }
+  .fp-contagem { font-family: var(--f-mono); font-size: 0.72rem; color: var(--ds-cinza); font-variant-numeric: tabular-nums; }
+  .fp-opps-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+
+  .fp-opp {
+    display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box; width: 100%;
+    padding: 22px 22px 20px; text-align: left; font-family: inherit; color: inherit;
+    background: rgba(237,230,214,0.025); border: 1px solid rgba(237,230,214,0.10); border-top: 2px solid var(--fp-verde);
+    transition: border-color 0.18s, background 0.18s;
   }
-  @keyframes fp-carimba { from { opacity: 0; transform: rotate(-7deg) scale(1.7); } }
+  .fp-opp.expansivel { cursor: pointer; }
+  /* aberta, a caixa cresce para baixo; as vizinhas mantêm a altura delas */
+  .fp-opps-grade:has(> .aberto) { align-items: start; }
+  .fp-opp.aberto { border-color: rgba(46,200,164,0.45); border-top-color: var(--fp-verde); background: rgba(46,200,164,0.04); }
+  .fp-opp:focus-visible { outline: 2px solid var(--fp-verde); outline-offset: 3px; }
+  .fp-opp-tag { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fp-verde); }
+  .fp-opp-valor { font-family: var(--f-titulo); font-size: clamp(1.7rem, 3vw, 2.1rem); line-height: 1; color: var(--ds-papel); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .fp-opp-titulo { font-size: 0.98rem; font-weight: 500; line-height: 1.35; }
+  .fp-opp-desc { font-family: var(--f-mono); font-size: 0.72rem; line-height: 1.5; color: var(--ds-cinza); }
+  .fp-opp-mais { margin-top: auto; padding-top: 6px; font-family: var(--f-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-cinza); transition: color 0.15s; }
+  .fp-opp .fp-card-detalhe { margin-top: 0; max-width: 640px; }
+  .fp-opp .fp-card-acao { color: var(--fp-verde); }
 
-  /* Colunas */
-  .fp-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-  .fp-columns.single { grid-template-columns: minmax(0, 720px); }
-  .fp-column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-  .fp-section-label { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-cinza); }
-  .fp-grid { display: flex; flex-direction: column; gap: 12px; }
+  /* Alertas: recolhidos embaixo */
+  .fp-alertas { display: flex; flex-direction: column; border-top: 1px solid rgba(237,230,214,0.12); }
+  .fp-alertas-toggle {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 18px 0; background: none; border: none; cursor: pointer;
+    font-family: var(--f-mono); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fp-vermelho); text-align: left;
+  }
+  .fp-alertas-toggle:focus-visible { outline: 2px solid var(--fp-vermelho); outline-offset: 3px; }
+  .fp-alertas-toggle .fp-contagem { letter-spacing: 0; }
+  .fp-seta { margin-left: auto; display: flex; transition: transform 0.22s ease; }
+  .fp-alertas-toggle[aria-expanded="true"] .fp-seta { transform: rotate(180deg); }
+  .fp-alertas-lista { display: flex; flex-direction: column; border-top: 1px solid rgba(237,230,214,0.08); animation: fp-abre 0.24s ease; }
+  @keyframes fp-abre { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
-  /* Ficha */
+  /* Alerta = uma linha */
   .fp-card {
-    background: var(--ds-papel); color: var(--ds-tinta);
-    padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
-    text-align: left; width: 100%; box-sizing: border-box; font-family: inherit;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    padding: 16px 0; display: flex; flex-direction: column; gap: 5px;
+    border-bottom: 1px solid rgba(237,230,214,0.08);
+    text-align: left; width: 100%; box-sizing: border-box; font-family: inherit; color: inherit; background: none;
   }
   .fp-card.expansivel { cursor: pointer; }
-  @media (hover: hover) {
-    .fp-card.expansivel:hover { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 var(--ds-ouro); }
-    .fp-cta-btn:hover { background: var(--ds-papel); }
-  }
-  .fp-card:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 3px; }
-  .fp-card.aberto { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 var(--ds-ouro); }
-
-  .fp-card-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; min-width: 0; }
-  .fp-card-title { font-size: 0.98rem; font-weight: 600; line-height: 1.3; min-width: 0; }
-  .fp-card-amount { font-family: var(--f-mono); font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .fp-card-desc { font-family: var(--f-mono); font-size: 0.74rem; line-height: 1.45; color: var(--ds-apagado); min-width: 0; }
-  .fp-card-tag { font-family: var(--f-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
-  .fp-card-detalhe { font-size: 0.84rem; line-height: 1.55; color: var(--ds-tinta); margin-top: 6px; padding-top: 10px; border-top: 2px dashed var(--ds-tinta); }
+  .fp-card:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 4px; }
+  .fp-card-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-width: 0; }
+  .fp-card-title { font-size: 0.95rem; font-weight: 500; line-height: 1.35; min-width: 0; transition: color 0.15s; }
+  .fp-card-amount { font-family: var(--f-mono); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fp-card-desc { font-family: var(--f-mono); font-size: 0.72rem; line-height: 1.5; color: var(--ds-cinza); min-width: 0; }
+  .fp-card-tag { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+  .fp-card.alert .fp-card-tag { color: var(--fp-vermelho); }
+  .fp-card.warn  .fp-card-tag { color: #ECB040; }
+  .fp-card.good  .fp-card-tag { color: var(--fp-verde); }
+  .fp-card.gold  .fp-card-tag { color: var(--ds-ouro); }
+  .fp-card.info  .fp-card-tag { color: #60B0F2; }
+  .fp-card-detalhe { font-size: 0.82rem; line-height: 1.6; color: var(--ds-cinza); margin-top: 6px; }
   .fp-card-acao {
     display: inline-block; margin-left: 6px; padding: 0; border: none; background: none; cursor: pointer;
-    font-family: var(--f-mono); font-size: 0.76rem; font-weight: 600; color: var(--ds-tinta);
-    text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px;
+    font-family: var(--f-mono); font-size: 0.74rem; color: var(--ds-ouro);
   }
-  .fp-card-acao:focus-visible { outline: 3px solid var(--ds-ouro); outline-offset: 2px; }
-
-  /* tom da ficha: só no valor e na etiqueta */
-  .fp-card.alert .fp-card-amount, .fp-card.alert .fp-card-tag { color: var(--ds-vermelho); }
-  .fp-card.warn  .fp-card-amount, .fp-card.warn  .fp-card-tag { color: var(--ds-ambar); }
-  .fp-card.good  .fp-card-amount, .fp-card.good  .fp-card-tag { color: var(--ds-verde); }
-  .fp-card.gold  .fp-card-amount, .fp-card.gold  .fp-card-tag { color: var(--ds-ambar); }
-  .fp-card.info  .fp-card-amount, .fp-card.info  .fp-card-tag { color: var(--ds-azul); }
+  .fp-card-acao:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 2px; }
+  .fp-card.aberto .fp-card-title { color: var(--ds-ouro); }
+  @media (hover: hover) {
+    .fp-card.expansivel:hover .fp-card-title { color: var(--ds-ouro); }
+    .fp-opp.expansivel:hover { border-color: rgba(46,200,164,0.45); border-top-color: var(--fp-verde); }
+    .fp-opp.expansivel:hover .fp-opp-mais { color: var(--fp-verde); }
+    .fp-alertas-toggle:hover .fp-alertas-rotulo { text-decoration: underline; text-underline-offset: 4px; }
+    .fp-card-acao:hover, .fp-cta-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fp-alertas-lista { animation: none; }
+    .fp-seta, .fp-opp { transition: none; }
+  }
 
   /* Demonstração, vazio, carregando */
-  .fp-demo { font-family: var(--f-mono); font-size: 0.72rem; color: var(--ds-cinza); }
-  .fp-empty { background: var(--ds-papel); color: var(--ds-tinta); padding: 32px 28px; display: flex; flex-direction: column; gap: 8px; max-width: 600px; }
-  .fp-empty-title { font-family: var(--f-titulo); font-size: 1.5rem; line-height: 1.05; text-transform: uppercase; }
-  .fp-empty-sub { font-family: var(--f-mono); font-size: 0.78rem; color: var(--ds-apagado); line-height: 1.6; }
-  .fp-skel { background: rgba(237,230,214,0.06); animation: fp-pulse 1.2s ease-in-out infinite; }
+  .fp-demo { font-family: var(--f-mono); font-size: 0.7rem; color: var(--ds-cinza); }
+  .fp-empty { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+  .fp-empty-title { font-family: var(--f-titulo); font-size: 1.3rem; text-transform: uppercase; }
+  .fp-empty-sub { font-family: var(--f-mono); font-size: 0.76rem; color: var(--ds-cinza); line-height: 1.6; }
+  .fp-skel { background: rgba(237,230,214,0.05); animation: fp-pulse 1.2s ease-in-out infinite; }
   @keyframes fp-pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
 
   /* Conectar banco */
-  .fp-cta { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 2px solid var(--ds-papel); padding-top: 18px; max-width: 760px; }
-  .fp-cta-text { font-family: var(--f-titulo); font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.03em; }
-  .fp-cta-sub  { font-family: var(--f-mono); font-size: 0.7rem; color: var(--ds-cinza); margin-top: 4px; }
-  .fp-cta-btn  { padding: 11px 18px; background: var(--ds-ouro); color: var(--ds-preto); border: none; border-radius: 0; font-family: var(--f-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; white-space: nowrap; transition: background 0.15s; flex-shrink: 0; }
-  .fp-cta-btn:focus-visible { outline: 3px solid var(--ds-papel); outline-offset: 3px; }
-
-  @media (prefers-reduced-motion: reduce) {
-    .fp-carimbo-grande { animation: none; }
-    .fp-card { transition: none; }
-  }
+  .fp-cta { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-top: 20px; border-top: 1px solid rgba(237,230,214,0.12); }
+  .fp-cta-text { font-size: 0.95rem; font-weight: 500; }
+  .fp-cta-sub  { font-family: var(--f-mono); font-size: 0.68rem; color: var(--ds-cinza); margin-top: 4px; }
+  .fp-cta-btn  { padding: 0; background: none; border: none; color: var(--ds-ouro); font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; }
+  .fp-cta-btn:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 3px; }
 
   @media (max-width: 860px) {
-    .fp { padding: 24px 16px 36px; gap: 28px; }
-    .fp-extrato { padding: 20px 18px 18px; }
-    .fp-linha.total { flex-direction: column; align-items: flex-start; gap: 6px; }
-    .fp-linha.total .fp-pontos { display: none; }
-    .fp-linha.total .fp-linha-valor { font-size: clamp(2.2rem, 11vw, 3rem); }
-    .fp-columns { grid-template-columns: minmax(0, 1fr); }
-    .fp-cta { flex-direction: column; align-items: flex-start; }
-    .fp-cta-btn { width: 100%; text-align: center; }
+    .fp { padding: 28px 18px 40px; gap: 36px; }
+    .fp-resumo { grid-template-columns: minmax(0, 1fr); }
+    .fp-opp { padding: 18px 18px 16px; }
+    .fp-cta { flex-direction: column; align-items: flex-start; gap: 10px; }
   }
 `;
 
@@ -135,13 +150,38 @@ const DEMO_OPP: FeedCard[] = [
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
-function FeedCardView({ card, onAbrir }: { card: FeedCard; onAbrir?: (card: FeedCard) => void }) {
+/** Alerta vira uma linha; oportunidade vira uma caixa. Os dois abrem a frase
+ *  completa ao toque, quando ela existe. */
+function FeedCardView({ card, variante, onAbrir }: {
+  card: FeedCard; variante: 'linha' | 'caixa'; onAbrir?: (card: FeedCard) => void;
+}) {
   const navigate = useNavigate();
   const [aberto, setAberto] = useState(false);
   const expansivel = !!card.detalhe;
   // A tela de ação só aparece se for outra: o card de poupança aponta para o próprio feed.
   const rota = card.rota && card.rota !== '/feed' ? card.rota : null;
-  const conteudo = (
+  const detalhe = aberto && card.detalhe && (
+    <div className="fp-card-detalhe">
+      {card.detalhe}
+      {rota && (
+        <button type="button" className="fp-card-acao"
+          onClick={(e) => { e.stopPropagation(); navegarComTransicao(navigate, rota); }}
+          onKeyDown={(e) => e.stopPropagation()}>
+          Ver detalhes →
+        </button>
+      )}
+    </div>
+  );
+  const conteudo = variante === 'caixa' ? (
+    <>
+      {card.tag && <span className="fp-opp-tag">{card.tag}</span>}
+      {card.amount && <div className="fp-opp-valor">{card.amount}</div>}
+      <div className="fp-opp-titulo">{card.title}</div>
+      {card.desc && <div className="fp-opp-desc">{card.desc}</div>}
+      {detalhe}
+      {expansivel && !aberto && <span className="fp-opp-mais" aria-hidden="true">Ver mais ↓</span>}
+    </>
+  ) : (
     <>
       <div className="fp-card-linha">
         <div className="fp-card-title">{card.title}</div>
@@ -153,28 +193,18 @@ function FeedCardView({ card, onAbrir }: { card: FeedCard; onAbrir?: (card: Feed
           {card.tag && <span className="fp-card-tag">{card.tag}</span>}
         </div>
       )}
-      {aberto && card.detalhe && (
-        <div className="fp-card-detalhe">
-          {card.detalhe}
-          {rota && (
-            <button type="button" className="fp-card-acao"
-              onClick={(e) => { e.stopPropagation(); navegarComTransicao(navigate, rota); }}
-              onKeyDown={(e) => e.stopPropagation()}>
-              Ver detalhes →
-            </button>
-          )}
-        </div>
-      )}
+      {detalhe}
     </>
   );
-  if (!expansivel) return <article className={`fp-card ${card.type}`}>{conteudo}</article>;
+  const classe = variante === 'caixa' ? 'fp-opp' : `fp-card ${card.type}`;
+  if (!expansivel) return <article className={classe}>{conteudo}</article>;
   const alternar = () => setAberto(v => {
     if (!v) onAbrir?.(card);
     return !v;
   });
   return (
     <div role="button" tabIndex={0} aria-expanded={aberto}
-      className={`fp-card expansivel ${card.type}${aberto ? ' aberto' : ''}`}
+      className={`${classe} expansivel${aberto ? ' aberto' : ''}`}
       onClick={alternar}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } }}>
       {conteudo}
@@ -223,6 +253,9 @@ export const FeedPage: React.FC = () => {
   // Só chama para conectar quem ainda não conectou nenhum banco.
   const semBanco = conexoesQ.isSuccess && conexoesQ.data.total === 0;
   const mes = MESES[new Date().getMonth()];
+  // Alertas começam recolhidos; só abrem sozinhos quando não há oportunidade para mostrar.
+  const [alertasAbertos, setAlertasAbertos] = useState<boolean | null>(null);
+  const mostrarAlertas = alertasAbertos ?? opps.length === 0;
   const registrarToque = (card: FeedCard) => {
     if (card.notificacao) void feedApi.evento(userId, card.notificacao, 'tapped');
   };
@@ -238,27 +271,22 @@ export const FeedPage: React.FC = () => {
         </header>
 
         {!loading && !showEmpty && (
-          <section className="fp-extrato" aria-label="Resumo do que você perde">
-            <div className="fp-linha total">
-              <span className="fp-linha-rotulo">Identificado este mês</span>
-              <span className="fp-pontos" aria-hidden="true" />
-              <span className="fp-linha-valor">{fmtBRL(total)}</span>
+          <section className="fp-resumo" aria-label="Resumo do que você perde">
+            <div className="fp-total">
+              <span className="fp-total-rotulo">Identificado este mês</span>
+              <span className="fp-total-valor">{fmtBRL(total)}</span>
             </div>
-            <div className="fp-corte" />
-            <div className="fp-linha">
-              <span className="fp-linha-rotulo">Perdido em tarifas</span>
-              <span className="fp-pontos" aria-hidden="true" />
-              <span className="fp-linha-valor perda">{fmtBRL(alertsTotal)}</span>
+            <div className="fp-linhas">
+              <div className="fp-linha">
+                <span className="fp-linha-rotulo">Perdido em tarifas</span>
+                <span className="fp-linha-valor perda">{fmtBRL(alertsTotal)}</span>
+              </div>
+              <div className="fp-linha">
+                <span className="fp-linha-rotulo">Oportunidades disponíveis</span>
+                <span className="fp-linha-valor ganho">{fmtBRL(oppsTotal)}</span>
+              </div>
             </div>
-            <div className="fp-linha">
-              <span className="fp-linha-rotulo">Oportunidades disponíveis</span>
-              <span className="fp-pontos" aria-hidden="true" />
-              <span className="fp-linha-valor ganho">{fmtBRL(oppsTotal)}</span>
-            </div>
-            <div className="fp-rodape-linha">
-              <span className="fp-rodape">por ano, entre tarifas que você paga e oportunidades que ainda não aproveitou.</span>
-              {total > 0 && <span className="fp-carimbo-grande" aria-hidden="true">Exposto</span>}
-            </div>
+            <p className="fp-rodape">por ano, entre tarifas que você paga e oportunidades que ainda não aproveitou.</p>
           </section>
         )}
 
@@ -267,8 +295,8 @@ export const FeedPage: React.FC = () => {
         )}
 
         {loading ? (
-          <div className="fp-grid" aria-busy="true" aria-label="Carregando">
-            {[1, 2, 3, 4].map(i => <div key={i} className="fp-skel" style={{ height: 76 }} />)}
+          <div className="fp-opps-grade" aria-busy="true" aria-label="Carregando">
+            {[1, 2, 3, 4].map(i => <div key={i} className="fp-skel" style={{ height: 150 }} />)}
           </div>
         ) : showEmpty ? (
           <div className="fp-empty">
@@ -276,29 +304,42 @@ export const FeedPage: React.FC = () => {
             <div className="fp-empty-sub">Conecte seu banco pra o HIVE analisar suas tarifas, assinaturas e oportunidades reais.</div>
           </div>
         ) : (
-          <div className={`fp-columns${alerts.length > 0 && opps.length > 0 ? '' : ' single'}`}>
-            {alerts.length > 0 && (
-              <section className="fp-column" aria-label="Alertas">
-                <div className="fp-section-label">Alertas · {alerts.length}</div>
-                <div className="fp-grid">
-                  {alerts.map((o) => (
-                    <FeedCardView key={o.key} card={o} onAbrir={registrarToque} />
+          <>
+            {opps.length > 0 && (
+              <section className="fp-opps" aria-labelledby="fp-opps-titulo">
+                <div className="fp-opps-head">
+                  <h2 id="fp-opps-titulo" className="fp-opps-titulo">Oportunidades</h2>
+                  <span className="fp-contagem">{opps.length}</span>
+                </div>
+                <div className="fp-opps-grade">
+                  {opps.map((o) => (
+                    <FeedCardView key={o.key} card={o} variante="caixa" onAbrir={registrarToque} />
                   ))}
                 </div>
               </section>
             )}
 
-            {opps.length > 0 && (
-              <section className="fp-column" aria-label="Oportunidades">
-                <div className="fp-section-label">Oportunidades · {opps.length}</div>
-                <div className="fp-grid">
-                  {opps.map((o) => (
-                    <FeedCardView key={o.key} card={o} onAbrir={registrarToque} />
-                  ))}
-                </div>
+            {alerts.length > 0 && (
+              <section className="fp-alertas" aria-label="Alertas">
+                <button type="button" className="fp-alertas-toggle"
+                  aria-expanded={mostrarAlertas} aria-controls="fp-alertas-lista"
+                  onClick={() => setAlertasAbertos(!mostrarAlertas)}>
+                  <span className="fp-alertas-rotulo">Alertas</span>
+                  <span className="fp-contagem">{alerts.length}</span>
+                  <span className="fp-seta" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" /></svg>
+                  </span>
+                </button>
+                {mostrarAlertas && (
+                  <div id="fp-alertas-lista" className="fp-alertas-lista">
+                    {alerts.map((o) => (
+                      <FeedCardView key={o.key} card={o} variante="linha" onAbrir={registrarToque} />
+                    ))}
+                  </div>
+                )}
               </section>
             )}
-          </div>
+          </>
         )}
 
         {semBanco && (
