@@ -57,6 +57,7 @@ WANTS: frozenset[str] = frozenset([
     "restaurante", "delivery", "bar",
     "viagem", "turismo",
     "assinaturas", "outros",
+    "compras",  # varejo/eletrônicos — categoria do classificador desde que o Pix deixou de engolir compra
 ])
 
 SAVINGS: frozenset[str] = frozenset([
