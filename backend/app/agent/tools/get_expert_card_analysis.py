@@ -108,7 +108,7 @@ def _make_expert_tools(user_id: str, monthly_income: Optional[float], monthly_sp
         card_type: Optional[str] = None,
     ) -> str:
         """
-        Lista os cartões disponíveis na base de conhecimento interna do Nexa.
+        Lista os cartões disponíveis na base de conhecimento interna do HIVE.
         Use para verificar se um cartão específico está na base antes de pesquisar na internet.
 
         Args:

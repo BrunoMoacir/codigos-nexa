@@ -1,5 +1,5 @@
 """
-app/architect/models.py - Schemas Pydantic da F3 (Nexa Architect)
+app/architect/models.py - Schemas Pydantic da F3 (HIVE Architect)
 
 RESPONSABILIDADE:
     Definir todos os tipos de entrada e saída do simulador de conquistas.

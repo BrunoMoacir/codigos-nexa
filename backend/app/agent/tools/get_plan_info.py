@@ -29,7 +29,7 @@ def get_plan_info(user_id: str) -> str:
     plan_id = record["plan"]
     plan = PLANS.get(plan_id)
     lines = [
-        "=== SEU PLANO NEXA ===",
+        "=== SEU PLANO HIVE ===",
         f"Plano atual: {plan.name if plan else plan_id}"
         + (f" — {brl(plan.price_brl_monthly)}/mês".replace(".", ",") if plan and plan.price_brl_monthly else " (gratuito)"),
     ]
@@ -55,6 +55,6 @@ def get_plan_info(user_id: str) -> str:
     lines += [
         "",
         "Para assinar ou trocar de plano, use a tela Planos do app "
-        "(o checkout é seguro, via Stripe — a Nexa não vê os dados do cartão).",
+        "(o checkout é seguro, via Stripe — o HIVE não vê os dados do cartão).",
     ]
     return "\n".join(lines)

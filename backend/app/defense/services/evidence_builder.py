@@ -32,7 +32,7 @@ from app.core.formatacao import brl
 logger = logging.getLogger(__name__)
 
 _DISCLAIMER = (
-    "AVISO LEGAL: Este documento foi gerado automaticamente pela Nexa AI com base em dados "
+    "AVISO LEGAL: Este documento foi gerado automaticamente pelo HIVE com base em dados "
     "financeiros do usuário e fontes públicas do Banco Central do Brasil. "
     "As informações apresentadas constituem INDÍCIOS educacionais e organizacionais, "
     "NÃO constituindo parecer jurídico ou garantia de resultado. "
@@ -205,7 +205,7 @@ class EvidenceBuilder:
         return buf.read()
 
 
-_INDEX_TEXT = """DOSSIÊ NEXA AI — PACOTE DE EVIDÊNCIAS
+_INDEX_TEXT = """DOSSIÊ HIVE — PACOTE DE EVIDÊNCIAS
 ======================================
 AVISO LEGAL: Documentos gerados como modelo educacional.
 Preencha seus dados pessoais antes de protocolar.
@@ -319,7 +319,7 @@ def _banks(ctx: _Ctx) -> str:
 def _render_contestation_letter(ctx: _Ctx) -> str:
     return f"""CARTA DE CONTESTAÇÃO — IRREGULARIDADES BANCÁRIAS
 Data: {ctx.generated_at.strftime('%d/%m/%Y')}
-Referência: Análise Nexa AI | Usuário: {ctx.user_id}
+Referência: Análise HIVE | Usuário: {ctx.user_id}
 
 {_DISCLAIMER}
 
@@ -489,7 +489,7 @@ CPF: [CPF]
 □ Comprovante de tentativa de solução extrajudicial (protocolo SAC/Ouvidoria)
 □ Cópia do RG e CPF
 □ Comprovante de residência
-□ Este dossiê Nexa AI (organização das evidências)
+□ Este dossiê HIVE (organização das evidências)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {_CHANNELS}

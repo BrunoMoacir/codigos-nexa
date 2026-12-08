@@ -1,6 +1,6 @@
 # tests/optimizer/test_card_loader.py
 # Testes unitários para CardKnowledgeBase (card_loader.py)
-# Passo 2.1 — Funcionalidade 2: Nexa Optimizer
+# Passo 2.1 — Funcionalidade 2: HIVE Optimizer
 
 import json
 import pytest

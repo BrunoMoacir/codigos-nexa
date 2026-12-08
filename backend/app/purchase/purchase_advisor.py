@@ -839,7 +839,7 @@ class PurchaseAdvisor:
         cdi_annual: float,
     ) -> list:
         """
-        O que a Nexa não sabe e que MUDARIA a recomendação.
+        O que o HIVE não sabe e que MUDARIA a recomendação.
 
         A disciplina é não perguntar por perguntar: cada item só é emitido
         quando a resposta pode virar o resultado, e vem com o ponto de virada

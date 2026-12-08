@@ -1,7 +1,7 @@
 """
 app/architect/utils/formatters.py - Formatacao de valores
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.0
 
 Funcoes:

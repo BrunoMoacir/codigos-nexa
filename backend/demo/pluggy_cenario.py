@@ -6,13 +6,13 @@ O gerador de personas produz lançamentos num formato próprio (`id`,
 cada persona vira o que a API da Pluggy devolveria para ela: um Item por banco
 (com o conector, nome e cor), Accounts BANK/CREDIT com bankData/creditData,
 Transactions com type, categoria, saldo, paymentData e creditCardMetadata, e
-Investments. Servido pelo `PluggySimulador`, esse cenário entra no Nexa pelo
+Investments. Servido pelo `PluggySimulador`, esse cenário entra no HIVE pelo
 mesmo caminho de produção: POST /pluggy/items → job de sync → ETL.
 
     PYTHONPATH=. python -m demo.pluggy_cenario --persona ana --porta 8787
 
 Ids de conector e cores: o do Itaú (601, EC7000) é o do exemplo oficial da
-Pluggy; os demais são ilustrativos — o Nexa resolve o banco pelo NOME.
+Pluggy; os demais são ilustrativos — o HIVE resolve o banco pelo NOME.
 """
 
 from __future__ import annotations

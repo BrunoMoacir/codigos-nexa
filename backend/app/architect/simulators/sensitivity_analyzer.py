@@ -1,7 +1,7 @@
 """
 app/architect/simulators/sensitivity_analyzer.py - Análise de Sensibilidade
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 3.0.0 (Fase 3)
 
 Responsabilidade:

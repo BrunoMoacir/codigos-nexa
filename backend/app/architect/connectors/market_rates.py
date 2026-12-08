@@ -1,7 +1,7 @@
 """
 app/architect/connectors/market_rates.py - CETs de mercado por tipo de bem
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.0
 
 Dados fornecidos (Fase 1):

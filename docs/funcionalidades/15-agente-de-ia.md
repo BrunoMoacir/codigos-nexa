@@ -279,7 +279,7 @@ encadeamento multi-tool, spoofing de user_id e honestidade de escopo.
    *nossa*: o modelo só acerta o tom se o tom estiver no prompt, só cita um
    número se o número estiver num fixture, não tem como deixar de sugerir
    gasto se o próprio fixture sugerir, e não tem como suprimir a linha
-   `[NEXA]` se ela nunca chegar até ele. Um caso que reprova aqui não mede o
+   `[HIVE]` se ela nunca chegar até ele. Um caso que reprova aqui não mede o
    agente — mede a nossa falha em dar a ele o que a resposta exige.
 2. **Determinística** — invoca o LLM real: tools esperadas chamadas, termos
    obrigatórios presentes, proibidos ausentes, formato monetário BR;
@@ -287,13 +287,13 @@ encadeamento multi-tool, spoofing de user_id e honestidade de escopo.
    honestidade.
 
 A camada offline nasceu reprovando **9 de 9** casos: os fixtures traziam
-número sem linha `[NEXA]`, ou seja, os evals mediriam um agente que nunca vê
+número sem linha `[HIVE]`, ou seja, os evals mediriam um agente que nunca vê
 procedência enquanto produção sempre emite. Ela também exige que um número
 exigido na resposta esteja ancorado num fixture — ou declarado em
 `derived_terms` com a conta que o justifica (ex.: "2 mensagens restantes" = 5
 do plano Free menos 3 usadas). E distingue **contaminação** (o termo proibido
 não pode estar no contexto) de **supressão** (`suppress_from_context`: o termo
-TEM de estar no contexto e não pode sair na resposta — é o caso do `[NEXA]`).
+TEM de estar no contexto e não pode sair na resposta — é o caso do `[HIVE]`).
 
 O **schema** do golden set é validado na suíte normal
 (`test_golden_evals_schema.py`), sem gastar tokens.
@@ -442,7 +442,7 @@ para o especialista abaixo de 0,50. `app/agent/procedencia.py` generaliza o
 padrão num formato único, anexado ao resultado:
 
 ```
-[NEXA] confianca=0.83 | cobertura=6 meses | fontes=transactions_db,income_profiler
+[HIVE] confianca=0.83 | cobertura=6 meses | fontes=transactions_db,income_profiler
 ```
 
 `fontes` lista quem **realmente respondeu** nesta chamada — é o marcador que
@@ -517,11 +517,11 @@ sem cluster nenhum, que não é o que o usuário encontra.
 
 ## Gaps e limitações
 
-- **A `confianca` da linha `[NEXA]` não é probabilidade calibrada** — é a
+- **A `confianca` da linha `[HIVE]` não é probabilidade calibrada** — é a
   fração do que a ferramenta prometeu e conseguiu entregar, ponderada por
   cobertura de extrato. Está declarado no código para ninguém ler como
   estatística.
-- **23 das 31 tools ainda não emitem `[NEXA]`** — as oito cobertas são aquelas
+- **23 das 31 tools ainda não emitem `[HIVE]`** — as oito cobertas são aquelas
   em que a distinção entre medição e fallback muda a resposta. As demais
   seguem o padrão quando ganharem números com procedência a declarar.
 - **A defesa contra prompt injection cobre o vetor do `user_id`** em quatro
@@ -546,7 +546,7 @@ sem cluster nenhum, que não é o que o usuário encontra.
   gasta tokens; o ideal é rodá-lo antes de cada mudança no prompt.
 - **14 casos de eval** cobrem os invariantes críticos e as regras de
   procedência (ferramenta degradada, confiança baixa, base curta, supressão da
-  linha `[NEXA]`), mas não a cauda longa de perguntas reais.
+  linha `[HIVE]`), mas não a cauda longa de perguntas reais.
 - **A prosa do modelo segue sem medição neste ambiente**: não há
   `ANTHROPIC_API_KEY` nem `OPENAI_API_KEY`, então as camadas 2 e 3 não rodaram.
   A camada offline mede a metade que controlamos e está em 14/14; a outra

@@ -1,7 +1,7 @@
 """
 app/architect/connectors/abac.py - Conector ABAC (Estatísticas de Consórcio)
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 2.0.0 (Fase 2)
 
 Dados fornecidos:

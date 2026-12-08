@@ -62,7 +62,7 @@ _BASE = "https://olinda.bcb.gov.br/olinda/servico/taxaJuros/versao/v2/odata"
 # Segmento 1 = Pessoa Física, 2 = Pessoa Jurídica (ParametrosConsulta).
 _SEGMENTO_PF = "1"
 
-# chave interna Nexa → codigoModalidade do BACEN (segmento PF, apuração diária).
+# chave interna HIVE → codigoModalidade do BACEN (segmento PF, apuração diária).
 # Códigos conferidos contra ParametrosConsulta em 22/08/2026.
 _MODALIDADES_PF = {
     "rotativo":        "204101",   # Cartão de crédito - rotativo total

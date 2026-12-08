@@ -143,7 +143,7 @@ class TestFerramentasDeclaramProcedencia:
         lido = ler_procedencia(
             tool.invoke({"user_id": usuario_com_extrato, **_ARGS.get(nome, {})})
         )
-        assert lido, f"{nome} respondeu sem linha [NEXA]"
+        assert lido, f"{nome} respondeu sem linha [HIVE]"
         assert lido["fontes"], f"{nome} não declarou nenhuma fonte"
 
     @pytest.mark.parametrize("nome", _COM_PROCEDENCIA)
@@ -307,7 +307,7 @@ class TestPerfilNoSystemPrompt:
 class TestRegrasDeProcedenciaNoPrompt:
 
     @pytest.mark.parametrize("regra", [
-        "[NEXA]",
+        "[HIVE]",
         "degradado=",
         "confianca` < 0.50",
         "cobertura=sem historico",

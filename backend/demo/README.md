@@ -56,7 +56,7 @@ resposta fabricada).
 ### Três coisas que a interface torna visíveis
 
 **A procedência vira selo.** Cada ferramenta emite
-`[NEXA] confianca=… | cobertura=… | fontes=… | degradado=…`. Em produção o
+`[HIVE] confianca=… | cobertura=… | fontes=… | degradado=…`. Em produção o
 agente nunca repete essa linha — é informação de sistema. Aqui ela sai do corpo
 do texto e vira o selo do card, que é a mesma decisão com a interface no lugar
 do modelo: dá para ver de relance qual número é medição e qual saiu de um

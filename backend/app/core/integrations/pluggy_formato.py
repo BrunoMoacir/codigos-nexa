@@ -21,7 +21,7 @@ documentação (docs.pluggy.ai). Convenções que importam para o ETL:
 
 Categorias: a Pluggy manda `category` em inglês e `categoryId` de 8 dígitos.
 Só os ids confirmados na documentação estão aqui; os demais vão como null
-até serem conferidos em `GET /categories` (o Nexa não lê `categoryId`).
+até serem conferidos em `GET /categories` (o HIVE não lê `categoryId`).
 """
 
 from __future__ import annotations

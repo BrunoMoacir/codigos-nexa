@@ -1,7 +1,7 @@
 """
 app/viral/services/savings_consolidator.py — V1: Consolidação de Economia
 
-Agrega economia identificada por 4 módulos Nexa:
+Agrega economia identificada por 4 módulos HIVE:
 
   F2 Optimizer   → best_card.net_gain_expected (último relatório do usuário)
   F5 Costs       → savings_opportunity (análise de tarifas bancárias)

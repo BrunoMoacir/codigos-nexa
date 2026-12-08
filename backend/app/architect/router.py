@@ -1,5 +1,5 @@
 """
-app/api/v1/routes/architect.py - Endpoints da F3 (Nexa Architect)
+app/api/v1/routes/architect.py - Endpoints da F3 (HIVE Architect)
 
 ╔══════════════════════════════════════════════════════════════════════╗
 ║ O QUE ESTE ARQUIVO FAZ                                               ║

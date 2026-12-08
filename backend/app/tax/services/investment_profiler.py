@@ -30,7 +30,7 @@ _COME_COTAS_SUBTYPES = frozenset({
     "FIXED_INCOME", "BALANCED",  # alguns conectores Pluggy usam esses nomes
 })
 
-# Mapeia subtype Pluggy → product_type Nexa
+# Mapeia subtype Pluggy → product_type HIVE
 _SUBTYPE_MAP: dict[str, str] = {
     "CDB": "CDB",
     "LCI": "LCI",

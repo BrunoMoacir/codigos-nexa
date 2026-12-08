@@ -188,13 +188,13 @@ def _send_reset_email(email: str, token: str) -> None:
     link = _frontend_url(f"/reset-password?token={token}")
     send_email(
         to=email,
-        subject="Nexa — redefinição de senha",
+        subject="HIVE — redefinição de senha",
         html_body=(
-            "<p>Recebemos um pedido para redefinir a senha da sua conta Nexa.</p>"
+            "<p>Recebemos um pedido para redefinir a senha da sua conta HIVE.</p>"
             f'<p><a href="{link}">Clique aqui para criar uma nova senha</a> '
             "(o link vale por 60 minutos e só pode ser usado uma vez).</p>"
             "<p>Se você não pediu a redefinição, ignore este e-mail — sua senha "
-            "continua a mesma. A Nexa nunca pede sua senha por e-mail.</p>"
+            "continua a mesma. O HIVE nunca pede sua senha por e-mail.</p>"
         ),
     )
 
@@ -205,11 +205,11 @@ def _send_verification_email(email: str, token: str) -> None:
     link = _frontend_url(f"/verify-email?token={token}")
     send_email(
         to=email,
-        subject="Nexa — confirme seu e-mail",
+        subject="HIVE — confirme seu e-mail",
         html_body=(
-            "<p>Bem-vindo(a) à Nexa! Confirme seu e-mail para proteger sua conta:</p>"
+            "<p>Bem-vindo(a) ao HIVE! Confirme seu e-mail para proteger sua conta:</p>"
             f'<p><a href="{link}">Confirmar meu e-mail</a> (o link vale por 48 horas).</p>'
-            "<p>Se você não criou uma conta na Nexa, ignore este e-mail.</p>"
+            "<p>Se você não criou uma conta no HIVE, ignore este e-mail.</p>"
         ),
     )
 

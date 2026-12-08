@@ -84,7 +84,7 @@ class WrappedGenerator:
 
     def _educational_report(self, user_id: str, year: int, months: int) -> WrappedReport:
         summary = (
-            f"Você está há {months} mês(es) na Nexa — continue usando para "
+            f"Você está há {months} mês(es) no HIVE — continue usando para "
             f"desbloquear seu Wrapped completo de {year} em breve."
         )
         return WrappedReport(
@@ -199,7 +199,7 @@ class WrappedGenerator:
                 description=(
                     f"{_friendly_fee(fee_type)} do {bank}: "
                     f"{brl(float(amount))} em um único mês. "
-                    "Use o Negociador Nexa para contestar ou migrar de banco."
+                    "Use o Negociador HIVE para contestar ou migrar de banco."
                 ),
             )
         except Exception as exc:
@@ -317,7 +317,7 @@ class WrappedGenerator:
                     + (
                         "Continue assim — você está no caminho certo!"
                         if delta >= 0 else
-                        "Use as recomendações Nexa para recuperar o score em " + str(year + 1) + "."
+                        "Use as recomendações HIVE para recuperar o score em " + str(year + 1) + "."
                     )
                 ),
             )
@@ -366,7 +366,7 @@ class WrappedGenerator:
             )
         if total_savings > 0:
             parts.append(
-                f"A Nexa identificou até {brl(total_savings)} em oportunidades potenciais — "
+                f"O HIVE identificou até {brl(total_savings)} em oportunidades potenciais — "
                 "valores estimados, sujeitos a condições de mercado."
             )
         if score_delta is not None:
@@ -375,7 +375,7 @@ class WrappedGenerator:
         if badges:
             parts.append(f"Conquistas em {year}: {', '.join(badges)}.")
         if not parts:
-            return f"Seu resumo financeiro de {year} está pronto. Continue evoluindo com a Nexa."
+            return f"Seu resumo financeiro de {year} está pronto. Continue evoluindo com o HIVE."
         return " ".join(parts)
 
 

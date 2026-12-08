@@ -1,6 +1,6 @@
 """
 demo/seed_full.py — Enriquece o banco com o FOOTPRINT COMPLETO de um usuário
-real: tudo que a Nexa armazena de fato para quem usa o app há meses.
+real: tudo que o HIVE armazena de fato para quem usa o app há meses.
 
 Roda DEPOIS de demo.seed (que cria usuário, plano, transações via ETL, metas).
 Aqui adicionamos as demais tabelas de produção:

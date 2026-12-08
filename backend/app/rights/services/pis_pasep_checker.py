@@ -5,7 +5,7 @@ Cotas do fundo PIS (setor privado) ou PASEP (setor público), especialmente
 para quem trabalhou com carteira assinada antes de 04/10/1988, e o abono
 salarial anual.
 
-Não existe API pública de saldo PIS/PASEP por CPF. O que a Nexa faz é dizer
+Não existe API pública de saldo PIS/PASEP por CPF. O que o HIVE faz é dizer
 se a RENDA do usuário cabe no teto do abono — um dos requisitos — e mostrar os
 outros três, que dependem de dados que ela não tem.
 
@@ -119,7 +119,7 @@ class PisPasepChecker:
                 rotulo="Valor do abono SE você cumprir os demais requisitos",
                 base=(
                     f"{meses}/12 do salário mínimo vigente, proporcional aos meses com "
-                    f"vínculo detectado. A Nexa só consegue verificar o teto de renda — "
+                    f"vínculo detectado. O HIVE só consegue verificar o teto de renda — "
                     f"os outros requisitos são: {requisitos} {ABONO_FONTE}"
                 ),
             ),

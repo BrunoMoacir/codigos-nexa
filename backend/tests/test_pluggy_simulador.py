@@ -1,7 +1,7 @@
 """
 Sync contra a Pluggy simulada — o JSON que chega é o da Pluggy de verdade.
 
-Os dublês antigos devolviam o formato interno do Nexa (`transaction_id`,
+Os dublês antigos devolviam o formato interno do HIVE (`transaction_id`,
 `transaction_date`, `account_id`) e não passavam pelo `PluggyClient`. Aqui o
 cliente real fala HTTP com `PluggySimulador`, que responde com os objetos do
 SDK oficial (pluggyai/pluggy-node): autenticação, X-API-KEY, paginação,

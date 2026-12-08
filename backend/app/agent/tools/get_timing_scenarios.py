@@ -1,7 +1,7 @@
 # app/agent/tools/get_timing_scenarios.py
 """
 Tool: get_timing_scenarios
-Simula o impacto de esperar X meses antes de comprar um bem (M3.4 — Nexa Architect).
+Simula o impacto de esperar X meses antes de comprar um bem (M3.4 — HIVE Architect).
 
 Use SEMPRE que o usuário perguntar sobre:
 - "Vale a pena esperar para comprar?"

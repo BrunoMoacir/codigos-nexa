@@ -40,7 +40,7 @@ function ConsultaSvr({ userId }: { userId: string }) {
   }
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      <div style={nota}>A consulta é feita no serviço público do Banco Central. CPF e data de nascimento não ficam guardados na HIVE.</div>
+      <div style={nota}>A consulta é feita no serviço público do Banco Central. CPF e data de nascimento não ficam guardados no HIVE.</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <input style={input} placeholder="CPF" inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value)} aria-label="CPF" />
         <input style={input} type="date" value={nasc} onChange={e => setNasc(e.target.value)} aria-label="Data de nascimento" />

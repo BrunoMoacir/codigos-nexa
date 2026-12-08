@@ -40,7 +40,7 @@ class ReceitaConnector:
         else:
             description = (
                 "Verifique sua restituição no app Meu Imposto de Renda ou no e-CAC. "
-                "A consulta em tempo real pela Nexa (API SERPRO) ainda não está "
+                "A consulta em tempo real pelo HIVE (API SERPRO) ainda não está "
                 "habilitada neste ambiente."
             )
         logger.info(

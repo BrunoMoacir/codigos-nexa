@@ -27,7 +27,7 @@ function Compartilhar({ userId, card: tipo, blob, nome }: { userId: string; card
       const arquivo = new File([blob], nome, { type: blob.type || 'image/svg+xml' });
       const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
       if (nav.share && nav.canShare?.({ files: [arquivo] })) {
-        await nav.share({ files: [arquivo], title: 'Meu resumo na HIVE' });
+        await nav.share({ files: [arquivo], title: 'Meu resumo no HIVE' });
         await protecaoApi.registrarCompartilhamento(userId, tipo, 'web_share');
         return 'compartilhado';
       }
@@ -58,7 +58,7 @@ export const WrappedPage: React.FC = () => {
 
   const w = wrappedQ.data;
   return (
-    <AppShell current="wrapped" title="Seu ano na HIVE" subtitle="O que você pagou, o que dá para recuperar e o que conquistou.">
+    <AppShell current="wrapped" title="Seu ano no HIVE" subtitle="O que você pagou, o que dá para recuperar e o que conquistou.">
       <div style={{ display: 'grid', gap: 12 }}>
         <div style={card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -77,7 +77,7 @@ export const WrappedPage: React.FC = () => {
               <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
                 <div><div style={nota}>Tarifas pagas no ano</div><div style={{ fontSize: 20, fontWeight: 800 }}>{brl(w.total_fees_paid_year)}</div></div>
                 <div><div style={nota}>Economia identificada</div><div style={{ fontSize: 20, fontWeight: 800 }}>{brl(w.total_savings_identified)}</div></div>
-                {w.score_delta != null && <div><div style={nota}>Score Nexa</div><div style={{ fontSize: 20, fontWeight: 800 }}>{w.score_start} → {w.score_end}</div></div>}
+                {w.score_delta != null && <div><div style={nota}>Score HIVE</div><div style={{ fontSize: 20, fontWeight: 800 }}>{w.score_start} → {w.score_end}</div></div>}
               </div>
               {w.highlights.map((h, i) => (
                 <div key={i} style={{ borderTop: '1px solid var(--border-color)', paddingTop: 8 }}>

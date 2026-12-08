@@ -29,7 +29,7 @@ def get_transfer_promotions(user_id: str) -> str:
             "=== PROMOÇÕES DE TRANSFERÊNCIA (R4.b) ===\n"
             "Nenhuma promoção de transferência bonificada ativa e verificada no momento. "
             "Promoções de 80–110% aparecem várias vezes por ano (Livelo, Esfera, Smiles) — "
-            "a Nexa avisa no feed assim que uma janela abrir."
+            "o HIVE avisa no feed assim que uma janela abrir."
         )
 
     lines = ["=== PROMOÇÕES DE TRANSFERÊNCIA ATIVAS (R4.b) ===", ""]

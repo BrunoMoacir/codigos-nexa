@@ -51,7 +51,7 @@ ABONO_FONTE = (
     "passou a ser corrigido pelo INPC, convergindo para 1,5 salário mínimo."
 )
 
-#: Requisitos do abono que dependem de dados que a Nexa NÃO tem. Estão aqui
+#: Requisitos do abono que dependem de dados que o HIVE NÃO tem. Estão aqui
 #: para serem MOSTRADOS ao usuário — é o que separa "você tem direito" (que
 #: não podemos afirmar) de "confira estes três pontos" (que podemos).
 ABONO_REQUISITOS_NAO_VERIFICAVEIS = [

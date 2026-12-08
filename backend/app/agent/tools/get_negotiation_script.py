@@ -53,7 +53,7 @@ def get_negotiation_script(user_id: str, bank_name: str = "") -> str:
 
     if not opportunities:
         trecho = (
-            f" (Score Nexa: {health_score}/100)" if health_score is not None else ""
+            f" (Score HIVE: {health_score}/100)" if health_score is not None else ""
         )
         return (
             f"Não detectei oportunidades de negociação no momento{trecho}. "
@@ -63,8 +63,8 @@ def get_negotiation_script(user_id: str, bank_name: str = "") -> str:
     # Gerar scripts
     generator = NegotiationScriptGenerator()
     cabecalho_score = (
-        f"Score Nexa: {health_score}/100 | " if health_score is not None
-        else "Score Nexa indisponível | "
+        f"Score HIVE: {health_score}/100 | " if health_score is not None
+        else "Score HIVE indisponível | "
     )
     lines = [
         "=== ROTEIRO DE NEGOCIAÇÃO BANCÁRIA ===",

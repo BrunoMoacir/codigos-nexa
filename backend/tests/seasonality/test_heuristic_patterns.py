@@ -47,7 +47,7 @@ class TestSalaryRegex:
     @pytest.mark.parametrize("desc", [
         "salario - empresa xyz ltda",                       # duckdb real
         "pix recebido - empresa tech ltda - salario mensal",
-        "SALARIO EMPRESA NEXA",                             # PG real
+        "SALARIO EMPRESA HIVE",                             # PG real
         "credito folha pagamento",
         "proventos outubro",
         "remuneracao mensal",

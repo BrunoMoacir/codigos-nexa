@@ -193,7 +193,7 @@ class StripeClient:
             raise StripeIndisponivel(f"Stripe recusou a chamada: {message}")
         return payload
 
-    # ── chamadas usadas pela Nexa ───────────────────────────────────
+    # ── chamadas usadas pelo HIVE ───────────────────────────────────
 
     def create_checkout_session(
         self,

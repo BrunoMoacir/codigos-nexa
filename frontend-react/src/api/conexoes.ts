@@ -43,7 +43,7 @@ function escaparAtributo(texto: string): string {
 }
 
 /**
- * HTML do iframe do widget: só repassa o resultado ao app, sem token da HIVE
+ * HTML do iframe do widget: só repassa o resultado ao app, sem token do HIVE
  * nem fetch.
  *
  * Sem script inline: o srcdoc herda a CSP da página, e a lógica vive em

@@ -45,7 +45,7 @@ def get_forgotten_rights(user_id: str) -> str:
     lines = [
         "=== MONITOR DE DIREITOS ESQUECIDOS (T3) ===",
         "",
-        "A Nexa aponta onde olhar e faz a consulta real onde os canais oficiais permitem.",
+        "O HIVE aponta onde olhar e faz a consulta real onde os canais oficiais permitem.",
         "Nenhum número abaixo é uma promessa de valor a receber.",
         "",
     ]
@@ -61,8 +61,8 @@ def get_forgotten_rights(user_id: str) -> str:
         return "\n".join(lines)
 
     _CAPACIDADE = {
-        "assisted_real": "✨ CONSULTA REAL NA NEXA (você responde o captcha oficial do BACEN)",
-        "authorized_real": "✨ CONSULTA REAL NA NEXA (com token do e-CAC)",
+        "assisted_real": "✨ CONSULTA REAL NO HIVE (você responde o captcha oficial do BACEN)",
+        "authorized_real": "✨ CONSULTA REAL NO HIVE (com token do e-CAC)",
         "guided": "Verificação pelo canal oficial — não existe API para terceiros",
     }
 
@@ -85,10 +85,10 @@ def get_forgotten_rights(user_id: str) -> str:
 
     lines += [
         "── O que fazer ──",
-        "1. Peça para 'consultar o SVR' — a Nexa responde na hora se existe valor em seu nome.",
+        "1. Peça para 'consultar o SVR' — o HIVE responde na hora se existe valor em seu nome.",
         "2. Para a restituição, gere a Autorização de Compartilhamento no e-CAC e cole o token.",
         "3. FGTS e PIS/PASEP só o titular consulta, nos apps oficiais.",
-        "⚠️ A Nexa nunca pede sua senha GOV.BR.",
+        "⚠️ O HIVE nunca pede sua senha GOV.BR.",
         "",
         "Fonte: BACEN, CEF, BB, Receita Federal.",
     ]
@@ -97,7 +97,7 @@ def get_forgotten_rights(user_id: str) -> str:
     if ganho > 0:
         lines += [
             "",
-            f"── Contexto Nexa ──",
+            f"── Contexto HIVE ──",
             f"O Negociador já identificou {brl(ganho)} de economia potencial com seus "
             "bancos atuais — esse é um ganho estimado sobre contratos existentes, "
             "diferente dos direitos acima.",

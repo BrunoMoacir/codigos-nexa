@@ -1,5 +1,5 @@
 """
-Teste de Integração Completo — Projeto Nexa AI
+Teste de Integração Completo — Projeto HIVE
 ===============================================
 
 Cobre TODOS os módulos e funcionalidades da API:
@@ -195,7 +195,7 @@ def test_user(client):
         "accepted_terms": True,
         "email": email,
         "password": "SenhaIntegracao@123",
-        "full_name": "Usuário Integração Nexa",
+        "full_name": "Usuário Integração HIVE",
     })
     assert resp.status_code == 201, f"Registro falhou: {resp.text}"
     return {
@@ -1139,7 +1139,7 @@ class TestOrcamento:
 
 class TestNegociador:
     """
-    F13 — Nexa Negotiator Bot.
+    F13 — HIVE Negotiator Bot.
     Detecta oportunidades e gera roteiro de negociação bancária.
     """
 

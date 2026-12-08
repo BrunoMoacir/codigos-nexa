@@ -180,7 +180,7 @@ def active_events(today: date) -> list[CalendarEvent]:
             ),
             action_hint=(
                 "Some o faturamento do ano anterior (o Relatório Fiscal PJ do "
-                "Nexa já faz isso) e entregue no portal do Simples Nacional."
+                "HIVE já faz isso) e entregue no portal do Simples Nacional."
             ),
             window_start=dasn_start,
             window_end=dasn_end,
@@ -248,7 +248,7 @@ def active_events(today: date) -> list[CalendarEvent]:
             action_hint=(
                 "Confira o crédito no app FGTS. Aproveite para revisar se você "
                 "tem contas inativas com saldo esquecido — o Monitor de Direitos "
-                "do Nexa verifica isso."
+                "do HIVE verifica isso."
             ),
             window_start=fgts_start,
             window_end=fgts_end,

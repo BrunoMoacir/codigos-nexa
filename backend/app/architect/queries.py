@@ -1,12 +1,12 @@
 """
 app/db/queries/architect_queries.py - Persistência das Simulações F3
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 2.0.0  (migrado de DuckDB para PostgreSQL/SQLAlchemy)
 
 Responsabilidade:
     Todas as operações de banco de dados relacionadas às simulações do
-    Nexa Architect (F3). Agora usa SQLAlchemy + PostgreSQL.
+    HIVE Architect (F3). Agora usa SQLAlchemy + PostgreSQL.
 """
 
 import json

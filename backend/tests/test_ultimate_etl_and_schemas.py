@@ -2,7 +2,7 @@
 🧪 TESTE DEFINITIVO: ETL + SCHEMAS - OPEN FINANCE BRASIL
 ═══════════════════════════════════════════════════════════════════════
 
-O teste mais RIGOROSO e REALISTA do projeto Nexa AI.
+O teste mais RIGOROSO e REALISTA do projeto HIVE.
 
 OBJETIVO:
     Validar TODO o pipeline (Schemas Pydantic + ETL) com dados 100%

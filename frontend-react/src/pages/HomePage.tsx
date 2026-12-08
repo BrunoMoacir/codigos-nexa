@@ -24,7 +24,7 @@ const modules: Module[] = [
   },
   {
     icon: '◈',
-    label: 'Estratégias Nexa',
+    label: 'Estratégias HIVE',
     desc: 'Optimizer, Architect, Fiscal Intelligence e alertas de ação.',
     path: '/strategies',
     tag: 'Premium',
@@ -477,7 +477,7 @@ export const HomePage: React.FC = () => {
           <main className="hp-main">
             {/* Greeting */}
             <div className="hp-greeting-wrap">
-              <div className="hp-greeting-label">Nexa Central</div>
+              <div className="hp-greeting-label">HIVE Central</div>
               <h1 className="hp-greeting-title">
                 {saudacao}{displayName ? `, ${displayName}` : ''}.
               </h1>

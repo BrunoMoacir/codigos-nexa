@@ -147,7 +147,7 @@ def generate_negotiation_script(
             warnings=(
                 ["Sem oportunidades detectadas com os dados disponíveis."]
                 + ([] if health_score is not None else [
-                    "Score Nexa indisponível — negociação proativa por bom "
+                    "Score HIVE indisponível — negociação proativa por bom "
                     "histórico não pôde ser avaliada."
                 ])
             ),
@@ -194,7 +194,7 @@ def generate_negotiation_script(
     warnings.extend(calibrated_notes)
     if health_score is None:
         warnings.append(
-            "Score Nexa indisponível — os roteiros não usam score como argumento."
+            "Score HIVE indisponível — os roteiros não usam score como argumento."
         )
 
     return NegotiationReport(
@@ -428,10 +428,10 @@ def _build_summary(
     saving_str = f"{brl(total_saving)}/mês" if total_saving > 0 else "condições melhores"
 
     if health_score is None:
-        trecho_score = "Não consegui calcular seu Score Nexa desta vez."
+        trecho_score = "Não consegui calcular seu Score HIVE desta vez."
     else:
         trecho_score = (
-            f"Seu Score Nexa é {health_score}/100 — "
+            f"Seu Score HIVE é {health_score}/100 — "
             + ("ótimo poder de barganha." if health_score >= 70 else "bom perfil para negociar.")
         )
 

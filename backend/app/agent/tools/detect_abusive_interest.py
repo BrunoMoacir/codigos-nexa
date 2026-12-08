@@ -69,7 +69,7 @@ def detect_abusive_interest(user_id: str) -> str:
                 f"se migrar para o limite da série BACEN"
             )
         lines += [
-            "  → Exija portabilidade de crédito (gratuita por lei) ou negocie redução via roteiro Nexa.",
+            "  → Exija portabilidade de crédito (gratuita por lei) ou negocie redução via roteiro HIVE.",
             "",
         ]
 

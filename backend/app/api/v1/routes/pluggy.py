@@ -111,7 +111,7 @@ def list_user_connections(
     db: Session = Depends(get_db),
 ) -> dict:
     """
-    As conexões Open Finance que a HIVE tem registradas para o usuário.
+    As conexões Open Finance que o HIVE tem registradas para o usuário.
 
     `GET /items` consulta a Pluggy e responde 503 quando as credenciais não
     estão configuradas — e aí a interface não sabia nem QUAIS bancos o

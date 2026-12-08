@@ -2,7 +2,7 @@
 app/architect/services/calibration_pipeline.py — Calibração contínua dos modelos da F3
 
 Responsabilidade:
-    Recalibrar três eixos do Nexa Architect com base nos feedbacks coletados
+    Recalibrar três eixos do HIVE Architect com base nos feedbacks coletados
     ~6 meses após cada simulação:
 
     1. Limiares de discretização do RiskScorer (_calibrate_score_thresholds)

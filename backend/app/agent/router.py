@@ -158,7 +158,7 @@ async def chat_with_agent(
     db: Session = Depends(get_db),
 ):
     """
-    Endpoint principal para conversar com a Inteligência Nexa.
+    Endpoint principal para conversar com a Inteligência HIVE.
     O LLM vai interpretar a mensagem, decidir se precisa chamar alguma Ferramenta
     e retornar a resposta em linguagem natural.
     """

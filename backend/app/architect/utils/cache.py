@@ -1,7 +1,7 @@
 """
 app/architect/utils/cache.py - Cache Multi-nível de Simulações
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 3.0.0 (Fase 3)
 
 Responsabilidade:

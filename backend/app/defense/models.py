@@ -58,7 +58,7 @@ class EvidenceDossier(BaseModel):
     procon_narrative:       str
     jec_petition:           str
     disclaimer:             str = (
-        "AVISO LEGAL: Este documento foi gerado automaticamente pela Nexa AI com base "
+        "AVISO LEGAL: Este documento foi gerado automaticamente pelo HIVE com base "
         "em dados financeiros do usuário e fontes públicas do Banco Central do Brasil. "
         "As informações constituem indícios educacionais e organizacionais, NÃO constituindo "
         "parecer jurídico ou garantia de resultado. Recomenda-se consulta a advogado "

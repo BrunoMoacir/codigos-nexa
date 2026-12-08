@@ -1767,7 +1767,7 @@ class TransactionBatchResult(BaseModel):
     """
     Resultado de validação tolerante de batch de transações.
     
-    Filosofia Nexa:
+    Filosofia HIVE:
         ✅ "99 transações válidas > 0 transações (batch inteiro rejeitado)"
         ✅ "Open Finance é instável → esperar falhas individuais"
         ✅ "Shadow Invoice preenche lacunas → 1 faltando não quebra forecast"
@@ -1916,7 +1916,7 @@ class TransactionBatchResult(BaseModel):
         """
         Factory method: Processa batch completo de forma tolerante.
         
-        ✅ NOVO: Agora mapeia campos Pluggy/Belvo → padrão Nexa!
+        ✅ NOVO: Agora mapeia campos Pluggy/Belvo → padrão HIVE!
         
         Args:
             raw_data: Lista de dicts do webhook
@@ -1959,7 +1959,7 @@ class TransactionBatchResult(BaseModel):
                 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                 # ✅ STEP A: MAPEAR CAMPOS (NOVO!)
                 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # Converte campos Pluggy/Belvo → padrão Nexa
+                # Converte campos Pluggy/Belvo → padrão HIVE
                 # Ex: id → transaction_id, accountId → account_id
                 
                 normalized_txn = cls._normalize_webhook_fields(
@@ -2040,7 +2040,7 @@ class TransactionBatchResult(BaseModel):
         institution_id: str
     ) -> dict[str, Any]:
         """
-        Normaliza campos específicos de cada banco → padrão Nexa.
+        Normaliza campos específicos de cada banco → padrão HIVE.
         
         MAPEAMENTOS:
         

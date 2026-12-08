@@ -16,7 +16,7 @@ IdleDetectionStatus = Literal["NO_DATA", "PRELIMINARY", "CONFIRMED", "NO_IDLE_MO
 # resposta que compara/recomenda produtos de investimento. Texto único para
 # API, chat e feed; revisar com jurídico antes de alterar.
 DISCLAIMER = (
-    "A Nexa não presta consultoria de valores mobiliários regulada pela CVM. "
+    "O HIVE não presta consultoria de valores mobiliários regulada pela CVM. "
     "As comparações usam taxas públicas e regras fiscais vigentes; rentabilidades "
     "passadas não garantem resultados futuros. A decisão de investir é sua — "
     "avalie sua liquidez e seus objetivos antes de aplicar."
@@ -26,7 +26,7 @@ DISCLAIMER = (
 DATA_SOURCES = [
     "CDI: ANBIMA / BCB SGS",
     "SELIC e TR: Banco Central do Brasil (SGS)",
-    "Catálogo de produtos: Open Finance Dados Abertos + curadoria Nexa",
+    "Catálogo de produtos: Open Finance Dados Abertos + curadoria HIVE",
     "IR: tabela regressiva (Lei 8.981/1995, art. 65)",
 ]
 

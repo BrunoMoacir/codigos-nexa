@@ -1,7 +1,7 @@
 """
 app/architect/services/architect_service.py - Orquestrador da F3
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.0
 
 Responsabilidade:
@@ -62,7 +62,7 @@ _CALIBRATION_CACHE_TTL = 300  # 5 minutos
 
 class ArchitectService:
     """
-    Orquestrador central da F3 — Nexa Architect.
+    Orquestrador central da F3 — HIVE Architect.
 
     Instância única por processo (stateless exceto pelos conectores,
     que mantêm cache em memória com TTL).

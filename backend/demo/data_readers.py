@@ -1,7 +1,7 @@
 """
 demo/data_readers.py — Leitores do footprint completo do usuário.
 
-Consultam DIRETO as tabelas de produção (o que a Nexa realmente armazena),
+Consultam DIRETO as tabelas de produção (o que o HIVE realmente armazena),
 para o Streamlit mostrar "tudo que o usuário tem e nós guardamos".
 """
 

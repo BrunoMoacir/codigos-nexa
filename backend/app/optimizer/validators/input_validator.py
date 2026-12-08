@@ -1,6 +1,6 @@
 # app/optimizer/validators/input_validator.py
 # InputValidator — valida OptimizationRequest com regras de negócio
-# Passo 2.4 — Funcionalidade 2: Nexa Optimizer
+# Passo 2.4 — Funcionalidade 2: HIVE Optimizer
 
 from __future__ import annotations
 

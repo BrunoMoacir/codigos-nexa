@@ -128,7 +128,7 @@ def generate_token_expiry_alerts(days_until_expiry: int) -> List[AlertItem]:
             type="TOKEN_EXPIRY",
             level="CRITICAL",
             title="Conexão expirou",
-            message="Sua conexão com o banco expirou. Reconecte imediatamente para continuar usando a Nexa.",
+            message="Sua conexão com o banco expirou. Reconecte imediatamente para continuar usando o HIVE.",
             due_date=datetime.now(timezone.utc),
             action_url="/connections"
         )]

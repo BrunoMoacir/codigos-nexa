@@ -202,7 +202,7 @@ def _no_data_response(user_id: str) -> str:
 
 
 def _format_profile(user_id: str, profile) -> str:
-    lines = [f"=== PERFIL NEXA — {user_id} ==="]
+    lines = [f"=== PERFIL HIVE — {user_id} ==="]
 
     # Cluster e tom
     cluster = profile.lifestyle_cluster

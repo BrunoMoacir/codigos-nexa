@@ -1,5 +1,5 @@
 """
-🚀 TESTE E2E COMPLETO — NEXA AI
+🚀 TESTE E2E COMPLETO — HIVE
 ═══════════════════════════════════════════════════════════════════════════════
 
 OBJETIVO:
@@ -533,7 +533,7 @@ def test_12_goals_lifecycle(client, user_id, H):
 
 def test_13_optimizer_endpoint(client, user_id, H):
     """POST /api/v1/optimizer/analyze → otimização de cartão (F2)."""
-    _sep("13. Optimizer Endpoint (F2 — Nexa Optimizer)")
+    _sep("13. Optimizer Endpoint (F2 — HIVE Optimizer)")
 
     payload = {
         "user_id": user_id,
@@ -571,7 +571,7 @@ def test_13_optimizer_endpoint(client, user_id, H):
 
 def test_14_architect_endpoint(client, H):
     """POST /api/v1/architect/simulate → simulação financeira (F3)."""
-    _sep("14. Architect Endpoint (F3 — Nexa Architect)")
+    _sep("14. Architect Endpoint (F3 — HIVE Architect)")
 
     payload = {
         "scenario": "imovel_vs_aluguel",
@@ -725,7 +725,7 @@ def test_16_all_get_endpoints_respond_200(client, user_id, H):
 
 def test_99_summary():
     """Imprime resumo final do E2E."""
-    _sep("RESUMO FINAL — NEXA AI E2E TEST")
+    _sep("RESUMO FINAL — HIVE E2E TEST")
     tests = [
         ("01", "Health Check", "GET /health"),
         ("02", "Pluggy Mock Integration", "create_sandbox_item + get_transactions"),
@@ -748,5 +748,5 @@ def test_99_summary():
         print(f"   ✅  [{num}] {name:<35} {desc}")
 
     _sep()
-    print("   🏆  NEXA AI — SISTEMA COMPLETO VALIDADO DE PONTA A PONTA")
+    print("   🏆  HIVE — SISTEMA COMPLETO VALIDADO DE PONTA A PONTA")
     _sep()

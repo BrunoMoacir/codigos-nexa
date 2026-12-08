@@ -1,6 +1,6 @@
 # app/optimizer/profiler.py
 # ConsumptionProfiler — analisa transações reais e monta perfil de consumo
-# Passo 2.2 — Funcionalidade 2: Nexa Optimizer
+# Passo 2.2 — Funcionalidade 2: HIVE Optimizer
 
 from __future__ import annotations
 

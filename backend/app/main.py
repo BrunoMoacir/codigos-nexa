@@ -46,7 +46,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 iniciar_observabilidade()
-logger.info("Starting Nexa API")
+logger.info("Starting HIVE API")
 logger.info("APP_ENV: %s", os.getenv("APP_ENV", "not set"))
 logger.info("DATABASE_URL configured: %s", bool(os.getenv("DATABASE_URL")))
 logger.info("SECRET_KEY configured: %s", bool(os.getenv("SECRET_KEY")))
@@ -135,7 +135,7 @@ async def lifespan(app: FastAPI):
 
     yield
     # ── Shutdown ─────────────────────────────────────────────────────
-    logger.info("Shutting down Nexa API — closing DB and cache connections")
+    logger.info("Shutting down HIVE API — closing DB and cache connections")
 
     from app.core.scheduler import scheduler as _scheduler
     if _scheduler.running:
@@ -193,7 +193,7 @@ limiter = _criar_limiter(settings.REDIS_URL)
 _DOCS_LIGADOS = settings.APP_ENV != "production" or settings.API_DOCS_IN_PRODUCTION
 
 app = FastAPI(
-    title="Nexa API",
+    title="HIVE API",
     version="0.1.0",
     lifespan=lifespan,
     docs_url="/docs" if _DOCS_LIGADOS else None,

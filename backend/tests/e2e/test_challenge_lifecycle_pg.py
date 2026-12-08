@@ -147,7 +147,7 @@ def seeded(pg_engine):
     rows = []
     for month, delivery in ((4, 400.0), (5, 500.0), (6, 600.0)):
         rows += [
-            (_USER, date(2026, month, 1), 5000.0, "SALARIO EMPRESA NEXA", "Renda"),
+            (_USER, date(2026, month, 1), 5000.0, "SALARIO EMPRESA HIVE", "Renda"),
             (_USER, date(2026, month, 10), -29.9, "TARIFA MANUTENCAO CONTA", "Tarifas"),
             (_USER, date(2026, month, 5), -delivery, "IFOOD PEDIDO", "Delivery"),
             (_USER, date(2026, month, 15), -2000.0, "ALUGUEL APARTAMENTO", "Moradia"),
@@ -191,7 +191,7 @@ class TestCicloDeVidaCompleto:
     def test_3_conclusao_no_meio_do_mes_e_badge(self, service, pg_engine):
         # Julho: sem tarifa, Delivery controlado, sobra de R$600 ≥ alvo 500
         _seed(pg_engine, [
-            (_USER, date(2026, 7, 1), 5000.0, "SALARIO EMPRESA NEXA", "Renda"),
+            (_USER, date(2026, 7, 1), 5000.0, "SALARIO EMPRESA HIVE", "Renda"),
             (_USER, date(2026, 7, 5), -300.0, "IFOOD PEDIDO", "Delivery"),
             (_USER, date(2026, 7, 10), -4100.0, "GASTOS GERAIS", "Outros"),
         ])

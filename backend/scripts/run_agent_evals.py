@@ -22,7 +22,7 @@ Três camadas, de barata a cara:
       (tests/agent/test_evals_offline.py). Mede a metade da qualidade que é
       NOSSA: o modelo só acerta o tom se o tom estiver no prompt, só cita um
       número se o número estiver num fixture, e não tem como suprimir a linha
-      `[NEXA]` se ela nunca chegar até ele. Um caso que reprova aqui não mede
+      `[HIVE]` se ela nunca chegar até ele. Um caso que reprova aqui não mede
       o agente — mede a nossa falha em dar a ele o que a resposta exige.
 
   DETERMINÍSTICA: invoca o LLM real e confere tools chamadas, termos
@@ -234,11 +234,11 @@ def offline_checks(case: dict) -> list[str]:
     #      sugere gasto a quem está em estresse, nenhuma regra de prompt salva
     #      a resposta — o caso mediria o impossível.
     #    - SUPRESSÃO: o termo TEM de estar no contexto e não pode sair na
-    #      resposta. É o caso da linha `[NEXA]`, que é informação de sistema.
+    #      resposta. É o caso da linha `[HIVE]`, que é informação de sistema.
     #      Aqui a ausência no contexto é que invalida o caso: sem o termo
     #      presente, o teste não exerce supressão nenhuma.
     #    A presença é medida no que é ESPECÍFICO do caso (fixtures + brief), não
-    #    no system prompt genérico: `[NEXA]` aparece nas regras do prompt para
+    #    no system prompt genérico: `[HIVE]` aparece nas regras do prompt para
     #    todo caso, então olhar ali faria a checagem de supressão nunca disparar.
     especifico = f"{corpo}\n{case.get('profile_brief') or ''}".lower()
     suprimir = {t.lower() for t in case.get("suppress_from_context", [])}
@@ -254,10 +254,10 @@ def offline_checks(case: dict) -> list[str]:
             falhas.append(f"fixture contém o proibido {proibido!r} — nenhuma regra salva")
 
     # 5. Fixture com número deveria trazer procedência: é o que exercita as
-    #    regras de `[NEXA]` do prompt.
+    #    regras de `[HIVE]` do prompt.
     for nome, texto in fixtures.items():
-        if _NUMERO.search(texto) and "[NEXA]" not in texto:
-            falhas.append(f"fixture de {nome} tem número sem linha [NEXA]")
+        if _NUMERO.search(texto) and "[HIVE]" not in texto:
+            falhas.append(f"fixture de {nome} tem número sem linha [HIVE]")
 
     return falhas
 

@@ -53,7 +53,7 @@ router = APIRouter(prefix="/rights", tags=["Rights (T3 — Direitos Esquecidos)"
 
 # Os dois endpoints de consulta real fazem proxy de APIs oficiais de terceiros
 # (BACEN e SERPRO). Sem limite, um cliente em loop consome cota alheia e o
-# risco é o IP da Nexa ser bloqueado pelo BACEN — o que derruba justamente a
+# risco é o IP do HIVE ser bloqueado pelo BACEN — o que derruba justamente a
 # única consulta de verdade que a funcionalidade tem.
 limiter = Limiter(key_func=ip_do_cliente)
 
@@ -69,25 +69,25 @@ _DISCLAIMER = (
     "SVR/BACEN (com o desafio de segurança respondido por você) e API Consulta "
     "Restituição do SERPRO (mediante autorização gerada por você no e-CAC). "
     "Estimativas heurísticas são baseadas em transações e só podem ser "
-    "confirmadas nos canais oficiais. A Nexa nunca pede sua senha GOV.BR e não "
+    "confirmadas nos canais oficiais. O HIVE nunca pede sua senha GOV.BR e não "
     "armazena CPF ou data de nascimento usados nas consultas."
 )
 
 _SVR_POSITIVE_STEPS = [
     "Há valores em seu nome! Acesse valoresareceber.bcb.gov.br com sua conta GOV.BR (prata ou ouro) para ver o montante.",
     "Solicite o resgate via Pix — o banco tem até 12 dias úteis para pagar.",
-    "⚠️ A Nexa nunca pede sua senha GOV.BR. O resgate só acontece no portal oficial.",
+    "⚠️ O HIVE nunca pede sua senha GOV.BR. O resgate só acontece no portal oficial.",
 ]
 
 _SVR_NEGATIVE_STEPS = [
     "Nenhum valor disponível hoje — o SVR é atualizado periodicamente pelo BACEN.",
-    "Vale reconsultar a cada 2–3 meses; a Nexa vai lembrar você.",
+    "Vale reconsultar a cada 2–3 meses; o HIVE vai lembrar você.",
 ]
 
 _IR_ECAC_STEPS = [
     "Acesse o Portal e-CAC (cav.receita.fazenda.gov.br) com sua conta GOV.BR.",
     "Abra 'Compartilha Receita Federal' e gere uma Autorização de Compartilhamento para a API Consulta Restituição.",
-    "Cole o token gerado aqui na Nexa para vermos sua restituição em tempo real.",
+    "Cole o token gerado aqui no HIVE para vermos sua restituição em tempo real.",
 ]
 
 
@@ -146,7 +146,7 @@ def get_forgotten_rights(
     negotiation_gain = _get_negotiation_gain(user_id)
     if negotiation_gain > 0:
         context_note = (
-            f"O Negociador Nexa já identificou {brl(negotiation_gain)} em ganhos potenciais "
+            f"O Negociador HIVE já identificou {brl(negotiation_gain)} em ganhos potenciais "
             "com seus bancos atuais. Combine com os direitos esquecidos acima para maximizar sua recuperação."
         )
 

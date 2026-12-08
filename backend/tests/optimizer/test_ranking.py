@@ -1,6 +1,6 @@
 # tests/optimizer/test_ranking.py
 # Testes unitários para CardRanking
-# Passo 2.3 — Funcionalidade 2: Nexa Optimizer
+# Passo 2.3 — Funcionalidade 2: HIVE Optimizer
 
 import pytest
 from app.optimizer.ranking import CardRanking, _INTL_BONUS, _LOUNGE_BONUS

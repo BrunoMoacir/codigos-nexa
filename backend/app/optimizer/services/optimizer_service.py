@@ -1,6 +1,6 @@
 # app/optimizer/services/optimizer_service.py
-# OptimizerService — orquestrador do Nexa Optimizer
-# Passo 2.4 — Funcionalidade 2: Nexa Optimizer
+# OptimizerService — orquestrador do HIVE Optimizer
+# Passo 2.4 — Funcionalidade 2: HIVE Optimizer
 
 from __future__ import annotations
 
@@ -117,7 +117,7 @@ logger = logging.getLogger(__name__)
 
 class OptimizerService:
     """
-    Orquestrador principal do Nexa Optimizer.
+    Orquestrador principal do HIVE Optimizer.
 
     Fluxo:
     1. Valida a requisição (InputValidator)

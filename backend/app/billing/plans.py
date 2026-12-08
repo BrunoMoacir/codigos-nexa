@@ -1,5 +1,5 @@
 """
-app/billing/plans.py — Catálogo de planos da Nexa (fonte única).
+app/billing/plans.py — Catálogo de planos do HIVE (fonte única).
 
 Free / Pro / Total, conforme o modelo de negócio do README. Os preços em
 Stripe vivem como Prices (env STRIPE_PRICE_*); aqui ficam a hierarquia de

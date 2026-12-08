@@ -131,7 +131,7 @@ class Settings(BaseSettings):
 
     # Email — remetente padrão
     EMAIL_FROM: str = "noreply@nexa.app"
-    EMAIL_FROM_NAME: str = "Nexa"
+    EMAIL_FROM_NAME: str = "HIVE"
 
     # Backend SMTP (dev / self-hosted)
     # Deixar SMTP_HOST vazio desativa o backend SMTP.

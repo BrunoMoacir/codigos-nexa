@@ -8,7 +8,7 @@ dinheiro parado para um produto recomendado. Puramente apresentacional:
 não faz I/O, não calcula rentabilidade — recebe os atributos do produto
 já avaliado pelo BankComparator e devolve texto acionável em PT-BR.
 
-A Nexa não executa a troca nem intermedia a aplicação — os passos são
+O HIVE não executa a troca nem intermedia a aplicação — os passos são
 orientação prática, sempre acompanhados do disclaimer regulatório
 (ver DISCLAIMER em app/opportunities/services/opportunity_engine.py).
 """

@@ -275,7 +275,7 @@ class BankFeeAnalyzer:
         Compara o custo médio mensal do usuário neste banco com o benchmark de mercado.
 
         Prioridade de fonte do benchmark:
-          1. bank_fee_trends (dinâmico, baseado em dados anônimos Nexa)
+          1. bank_fee_trends (dinâmico, baseado em dados anônimos HIVE)
           2. MarketFeesDB estático (fallback sempre disponível)
 
         Returns:

@@ -4,7 +4,7 @@ Conector SVR do Monitor de Direitos Esquecidos (T3 — visão fiscal).
 O SVR não permite consulta autônoma por terceiros: a consulta pública oficial
 exige um captcha respondido pelo titular, e o montante exige login GOV.BR.
 Por isso este conector NÃO retorna valores — ele aponta para o fluxo de
-consulta assistida real da Nexa (`/api/v1/rights/{user_id}/svr/check`),
+consulta assistida real do HIVE (`/api/v1/rights/{user_id}/svr/check`),
 onde o usuário responde o desafio oficial do BACEN e recebe a resposta
 verdadeira na hora.
 
@@ -33,7 +33,7 @@ class SVRConnector:
             status="PENDING_VERIFICATION",
             estimated_amount=0.0,
             description=(
-                "Consulta real disponível na Nexa: responda o desafio de segurança "
+                "Consulta real disponível no HIVE: responda o desafio de segurança "
                 "oficial do BACEN e saiba na hora se existe valor em seu nome "
                 "(POST /api/v1/rights/{user_id}/svr/check). O montante e o resgate "
                 "são feitos no portal oficial com login GOV.BR."

@@ -1,7 +1,7 @@
 """
 app/architect/connectors/bacen.py - Conector BACEN (Banco Central do Brasil)
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.1.0
 
 Dados fornecidos:

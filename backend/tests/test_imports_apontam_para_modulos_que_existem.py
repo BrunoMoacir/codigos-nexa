@@ -6,7 +6,7 @@ Toda linha `from app.X import ...` tem que apontar para um módulo que existe.
     from app.profile.user_profile_analyzer import UserProfileAnalyzer
 
 `app.profile` nunca existiu. O `ModuleNotFoundError` caía num `except
-Exception` e o Score Nexa voltava 50 para todo usuário — abaixo do piso de 70,
+Exception` e o Score HIVE voltava 50 para todo usuário — abaixo do piso de 70,
 então o gatilho `HEALTH_SCORE_ALTO` ficou morto para 100% dos usuários, e o 50
 ainda ia para o prompt do Claude e para o roteiro que o usuário levaria ao
 gerente. Nada disso aparecia em teste nenhum: a suíte mockava o helper.
