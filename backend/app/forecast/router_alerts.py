@@ -158,49 +158,71 @@ def generate_token_expiry_alerts(days_until_expiry: int) -> List[AlertItem]:
     return []
 
 
-# Consentimento Open Finance: validade máxima de 12 meses (Res. Conjunta
-# BCB/CMN nº 1/2020). A conexão não guarda a data de expiração que a
-# instituição informou, então a estimativa é pela data real da conexão.
-_VALIDADE_CONSENTIMENTO_DIAS = 365
+# Conexão que parou de entregar dados: título do card por situação
+# (ver app/pluggy_sync/estado_conexao.py).
+_TITULO_DA_CONEXAO_PERDIDA = {
+    "vencida": "Consentimento de {banco} venceu",
+    "revogada": "Autorização de {banco} revogada",
+    "erro": "Conexão com {banco} com erro",
+    "desatualizada": "Conexão com {banco} desatualizada",
+    "aguardando": "{banco} pede sua confirmação",
+}
+
+
+def alertas_das_conexoes(estados) -> List[AlertItem]:
+    """Função pura: situação de cada conexão → cards do feed.
+
+    Conexão perdida (vencida, revogada, erro, desatualizada, aguardando o
+    usuário) é CRITICAL: os números do HIVE sobre aquela conta param de
+    atualizar sem aviso nenhum. Vencendo segue a régua T-30/T-7.
+    """
+    alertas: List[AlertItem] = []
+    agora = datetime.now(timezone.utc)
+    for estado in estados:
+        banco = estado.banco
+        if estado.perdida:
+            consequencia = (
+                " Conclua a confirmação para os dados voltarem a chegar."
+                if estado.situacao == "aguardando"
+                else " Até você reconectar, saldos, alertas e respostas do HIVE sobre essa conta ficam parados."
+            )
+            alertas.append(AlertItem(
+                id=f"conexao_{estado.situacao}_{estado.item_id}",
+                type="CONNECTION_LOST",
+                level="CRITICAL",
+                title=_TITULO_DA_CONEXAO_PERDIDA[estado.situacao].format(banco=banco),
+                message=estado.texto + consequencia,
+                due_date=agora,
+                action_url="/connections",
+                context=f"{banco} · Open Finance",
+                tag="RECONECTAR",
+            ))
+        elif estado.situacao == "vencendo" and estado.dias_para_vencer is not None:
+            for alerta in generate_token_expiry_alerts(max(estado.dias_para_vencer, 1)):
+                alerta.id = f"{alerta.id}_{estado.item_id}"
+                alerta.title = alerta.title.replace("Conexão", f"Conexão com {banco}")
+                if not estado.consentimento_real:
+                    alerta.message += " (estimativa pela data da conexão: o consentimento vale até 12 meses.)"
+                alerta.action_url = "/connections"
+                alerta.context = f"{banco} · Open Finance"
+                alerta.tag = "RECONECTAR"
+                alertas.append(alerta)
+    return alertas
 
 
 def alertas_de_consentimento(user_id: str) -> List[AlertItem]:
     """
-    Alertas de vencimento a partir das conexões REAIS do usuário.
+    Alertas das conexões REAIS do usuário: vencimento, revogação e erro.
 
     Era `generate_token_expiry_alerts(30)` fixo: todo usuário — com ou sem
-    banco conectado — recebia "Conexão vence em 30 dias". Era o único card que
-    o feed mostrava para todos, e era falso.
+    banco conectado — recebia "Conexão vence em 30 dias". Depois passou a
+    estimar o vencimento pela data da conexão, mas revogação e erro seguiam
+    invisíveis. Agora usa o estado que a Pluggy informa (data real do
+    consentimento quando conhecida).
     """
-    try:
-        from app.core.database import SessionLocal
-        from app.core.models.pluggy_item import PluggyItem
+    from app.pluggy_sync.estado_conexao import estados_das_conexoes
 
-        with SessionLocal() as db:
-            itens = db.query(PluggyItem).filter(PluggyItem.user_id == user_id).all()
-    except Exception as exc:
-        logger.warning("alertas_de_consentimento(%s): %s", user_id, exc)
-        return []
-
-    hoje = datetime.now(timezone.utc)
-    alertas: List[AlertItem] = []
-    for item in itens:
-        criado = item.created_at
-        if criado is None:
-            continue
-        if criado.tzinfo is None:
-            criado = criado.replace(tzinfo=timezone.utc)
-        faltam = (criado + timedelta(days=_VALIDADE_CONSENTIMENTO_DIAS) - hoje).days
-        for alerta in generate_token_expiry_alerts(faltam):
-            banco = item.connector_name or "seu banco"
-            alerta.id = f"{alerta.id}_{item.item_id}"
-            alerta.title = alerta.title.replace("Conexão", f"Conexão com {banco}")
-            alerta.message += " (estimativa pela data da conexão: o consentimento vale até 12 meses.)"
-            alerta.action_url = "/connections"
-            alerta.context = f"{banco} · Open Finance"
-            alerta.tag = "RECONECTAR"
-            alertas.append(alerta)
-    return alertas
+    return alertas_das_conexoes(estados_das_conexoes(user_id))
 
 
 def _id_estavel(user_id: str, alerta: AlertItem) -> str:

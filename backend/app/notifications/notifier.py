@@ -73,6 +73,8 @@ NotificationType = Literal[
     "CHALLENGE_COMPLETED",    # R2.b — desafio mensal concluído
     "CHALLENGE_PROGRESS",     # R2.b — desafio mensal perto de concluir (≥70%)
     "PURCHASE_FOLLOWUP",      # R1.a — compra grande recente paga de forma subótima
+    "CONEXAO_VENCENDO",       # consentimento Open Finance vence em ≤ 7 dias
+    "CONEXAO_PERDIDA",        # consentimento vencido/revogado, conexão com erro
 ]
 
 # Thresholds para safe-to-spend baixo
@@ -304,6 +306,18 @@ class PurchaseFollowupInput:
 
 
 @dataclass
+class ConnectionStateInput:
+    """Conexão Open Finance perto de vencer ou que parou de entregar dados
+    (ver app/pluggy_sync/estado_conexao.py)."""
+    item_id: str
+    bank_name: str
+    situacao: str                     # vencendo | vencida | revogada | erro | desatualizada | aguardando
+    message: str                      # frase pronta (EstadoConexao.texto)
+    days_until_expiry: Optional[int] = None
+    consent_expires_on: Optional[str] = None   # "YYYY-MM-DD"
+
+
+@dataclass
 class FeeDeltaInput:
     """Tarifa que aumentou vs. mês anterior (detectada em bank_fee_history)."""
     bank_name: str
@@ -369,6 +383,9 @@ class NotificationContext:
 
     # R1.a — compras grandes recentes pagas de forma subótima
     purchase_followups: list[PurchaseFollowupInput] = field(default_factory=list)
+
+    # Conexões Open Finance vencendo (≤ 7 dias) ou perdidas
+    connections: list[ConnectionStateInput] = field(default_factory=list)
 
     # Dia do mês atual (para contexto em mensagens)
     current_day: int = 0
@@ -1199,6 +1216,83 @@ def generate_purchase_followup_notifications(
     return notes
 
 
+_CONEXAO_AVISO_DIAS = 7
+
+_TITULO_DA_CONEXAO = {
+    "vencida": "Consentimento de {banco} venceu",
+    "revogada": "Autorização de {banco} revogada",
+    "erro": "Conexão com {banco} com erro",
+    "desatualizada": "Conexão com {banco} desatualizada",
+    "aguardando": "{banco} pede sua confirmação",
+}
+
+
+def generate_connection_notifications(
+    connections: list[ConnectionStateInput],
+) -> list[Notification]:
+    """
+    CONEXAO_VENCENDO / CONEXAO_PERDIDA — o banco vai parar (ou parou) de
+    mandar dados.
+
+    Antes, o aviso de vencimento só existia no feed — quem não abria o app
+    descobria depois, com saldos e alertas congelados. Revogação e erro não
+    apareciam em lugar nenhum.
+
+    VENCENDO só a 7 dias ou menos; PERDIDA sempre. Ambas WARNING (sobem para
+    push/e-mail): CRITICAL fura a deduplicação e repetiria o aviso a cada
+    rodada de 6h do engine.
+    """
+    notes: list[Notification] = []
+    for c in connections:
+        if c.situacao == "vencendo":
+            if c.days_until_expiry is None or c.days_until_expiry > _CONEXAO_AVISO_DIAS:
+                continue
+            quando = (
+                "hoje" if c.days_until_expiry <= 0
+                else "amanhã" if c.days_until_expiry == 1
+                else f"em {c.days_until_expiry} dias"
+            )
+            notes.append(Notification(
+                id=_new_id(),
+                type="CONEXAO_VENCENDO",
+                priority="WARNING",
+                title=f"⏳ Conexão com {c.bank_name} vence {quando}",
+                message=(
+                    f"{c.message} Renove para o HIVE continuar recebendo seus "
+                    "dados sem interrupção."
+                ),
+                generated_at=_now(),
+                metadata={
+                    "item_id": c.item_id,
+                    "situacao": c.situacao,
+                    "bank_name": c.bank_name,
+                    "days_until_expiry": c.days_until_expiry,
+                    "consent_expires_on": c.consent_expires_on,
+                },
+                action_hint="Abra Conexões no HIVE e renove o consentimento.",
+            ))
+        elif c.situacao in _TITULO_DA_CONEXAO:
+            notes.append(Notification(
+                id=_new_id(),
+                type="CONEXAO_PERDIDA",
+                priority="WARNING",
+                title="🔌 " + _TITULO_DA_CONEXAO[c.situacao].format(banco=c.bank_name),
+                message=(
+                    f"{c.message} Até você reconectar, saldos, alertas e respostas "
+                    "do HIVE sobre essa conta ficam parados."
+                ),
+                generated_at=_now(),
+                metadata={
+                    "item_id": c.item_id,
+                    "situacao": c.situacao,
+                    "bank_name": c.bank_name,
+                    "consent_expires_on": c.consent_expires_on,
+                },
+                action_hint="Abra Conexões no HIVE e reconecte o banco.",
+            ))
+    return notes
+
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # ORQUESTRADOR PRINCIPAL
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1296,6 +1390,9 @@ class ProactiveNotifier:
         # 16. R1.a — follow-up de compras grandes pagas de forma subótima
         notes.extend(generate_purchase_followup_notifications(ctx.purchase_followups))
 
+        # 17. Conexões Open Finance vencendo ou perdidas
+        notes.extend(generate_connection_notifications(ctx.connections))
+
         # Ordenar por prioridade
         notes.sort(key=lambda n: _PRIORITY_ORDER.get(n.priority, 3))
 
@@ -1350,4 +1447,6 @@ __all__ = [
     "generate_fiscal_season_notifications",
     "generate_challenge_notifications",
     "generate_purchase_followup_notifications",
+    "ConnectionStateInput",
+    "generate_connection_notifications",
 ]

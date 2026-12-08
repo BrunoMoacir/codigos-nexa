@@ -13,6 +13,7 @@ Diferença do router:
 Foco do engine:
   Cobre eventos que o usuário não veria sem abrir o app:
     • TARIFA_AUMENTO_UNILATERAL — detectado em bank_fee_history (D4)
+    • CONEXAO_VENCENDO / CONEXAO_PERDIDA — consentimento Open Finance
   Outros tipos (burn rate, anomalias, etc.) continuam no router,
   onde o contexto completo do runner Pluggy está disponível.
 """
@@ -22,6 +23,7 @@ from datetime import date, timedelta
 
 from app.notifications.notifier import (
     ChallengeInput,
+    ConnectionStateInput,
     FeeDeltaInput,
     FiscalSeasonInput,
     IdleMoneyInput,
@@ -75,8 +77,12 @@ class NotificationEngine:
         # R4.b — promoções de transferência de pontos relevantes p/ o usuário
         ctx.transfer_promos = self._detect_transfer_promos(user_id)
 
+        # Consentimento vencendo (≤ 7 dias), vencido, revogado ou com erro
+        ctx.connections = self._detect_connection_problems(user_id)
+
         if (
-            not ctx.fee_deltas
+            not ctx.connections
+            and not ctx.fee_deltas
             and ctx.savings_below_cdi is None
             and ctx.idle_money is None
             and not ctx.fiscal_events
@@ -397,6 +403,30 @@ class NotificationEngine:
         except Exception as exc:
             logger.warning("[NotificationEngine] challenges user=%s: %s", user_id, exc)
             return []
+
+    @staticmethod
+    def _detect_connection_problems(user_id: str) -> list[ConnectionStateInput]:
+        """Conexões que vão parar (≤ 7 dias) ou pararam de entregar dados.
+        Mesma situação que o feed e o agente leem (estado_conexao)."""
+        try:
+            from app.pluggy_sync.estado_conexao import estados_das_conexoes
+
+            estados = estados_das_conexoes(user_id)
+        except Exception as exc:
+            logger.warning("[NotificationEngine] conexões user=%s: %s", user_id, exc)
+            return []
+        return [
+            ConnectionStateInput(
+                item_id=e.item_id,
+                bank_name=e.banco,
+                situacao=e.situacao,
+                message=e.texto,
+                days_until_expiry=e.dias_para_vencer,
+                consent_expires_on=e.consentimento_ate.isoformat() if e.consentimento_ate else None,
+            )
+            for e in estados
+            if e.perdida or (e.situacao == "vencendo" and e.dias_para_vencer is not None and e.dias_para_vencer <= 7)
+        ]
 
     @staticmethod
     def _detect_purchase_followups(user_id: str) -> list[PurchaseFollowupInput]:

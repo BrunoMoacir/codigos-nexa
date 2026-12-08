@@ -282,6 +282,11 @@ def sync_item_transactions(
     # conector (nome e cor) que os cartões gravam.
     item = _buscar_item(pluggy, item_id)
     institution_padrao = _resolve_institution(pluggy, item_id, item=item)
+
+    # O mesmo item traz validade do consentimento e status da conexão: é o
+    # que alimenta alertas, notificações e o aviso de dado velho do agente.
+    from app.pluggy_sync.estado_conexao import registrar_estado
+    registrar_estado(item_id, item, user_id=str(user_id))
     conector = (item or {}).get("connector") if isinstance((item or {}).get("connector"), dict) else None
 
     # Snapshot de saldo real por conta (poupança, corrente, ...) — base da

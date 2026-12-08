@@ -48,7 +48,8 @@ from app.pluggy_sync.models_orm import (
     PHASE_WAITING_BANK,
     PluggySyncJob,
 )
-from app.pluggy_sync.runner import ItemNotReady, sync_item_transactions, wait_item_ready
+from app.pluggy_sync.estado_conexao import registrar_estado
+from app.pluggy_sync.runner import ITEM_BLOCKED, ItemNotReady, sync_item_transactions, wait_item_ready
 
 logger = logging.getLogger(__name__)
 
@@ -536,6 +537,11 @@ def run_job(
         except ItemNotReady as e:
             failed += 1
             entry.update({"status": JOB_ERROR, "item_status": e.item_status, "error": e.message})
+            if e.item_status in ITEM_BLOCKED:
+                # Erro de login, MFA pendente, desatualizada: fica gravado para
+                # o feed, as notificações e o agente avisarem o usuário.
+                # (Tempo esgotado não é estado da conexão: não grava.)
+                registrar_estado(item_id, {"status": e.item_status}, user_id=str(user_id))
             publish(PHASE_WAITING_BANK, e.message, 5)
             continue
         except Exception as e:  # falha inesperada não pode matar os outros items

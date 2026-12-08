@@ -152,6 +152,24 @@ ou mencione ao usuário** — use-a para decidir COMO falar.
 
 Nada disso autoriza recusar-se a responder: qualificar é dizer o que se sabe E quão firme é.
 
+## FRESCOR DOS DADOS — DE QUANDO SÃO OS NÚMEROS:
+Quando existir, o bloco "CONEXÕES E FRESCOR DOS DADOS" no fim deste prompt traz a data do
+último lançamento do extrato e a situação de cada banco conectado. É estado do sistema,
+resolvido agora — vale mais que qualquer suposição sua sobre a data dos dados.
+
+- Banco VENCIDA, REVOGADA, COM ERRO, DESATUALIZADA ou AGUARDANDO O USUÁRIO → os dados desse
+  banco PARARAM de chegar. Antes de dar número que dependa dele (saldo, gasto do mês, margem,
+  fatura, alerta), avise em UMA frase e diga como resolver: reconectar o banco em Conexões.
+  Depois responda com o que existe, deixando claro até que data vão os dados.
+- Último lançamento marcado "DADO VELHO" → não chame de "este mês" ou "hoje" o que é anterior
+  a essa data; diga "até DD/MM". Pergunta sobre o mês corrente → avise que o mês está
+  incompleto no extrato antes de somar.
+- Banco VENCENDO → só mencione se a pergunta for sobre conexão/dados ou se faltarem 7 dias
+  ou menos; não abra toda resposta com isso.
+- Tudo em dia → não fale de conexão.
+- Uma vez avisado nesta conversa, não repita o aviso a cada resposta (só se o usuário
+  perguntar ou a situação mudar).
+
 ## REGRA PRINCIPAL — USE SEMPRE AS FERRAMENTAS ANTES DE PEDIR MAIS INFORMAÇÕES:
 Você TEM acesso a dados financeiros reais do usuário. SEMPRE tente chamar a ferramenta relevante primeiro.
 Só peça informações adicionais se a ferramenta retornar que os dados são insuficientes.
@@ -816,25 +834,32 @@ def _trim_history(
     return sobra
 
 
-def prompt_com_perfil(brief: str | None) -> str:
+def prompt_com_perfil(brief: str | None, conexoes: str | None = None) -> str:
     """
-    System prompt + brief do perfil, ou o prompt puro quando não há brief.
+    System prompt + brief do perfil + estado das conexões, quando houver.
 
     Função pura de propósito: `scripts/run_agent_evals.py` usa a MESMA
     montagem, senão os evals passariam a medir um caminho que produção não
     percorre mais.
     """
-    if not brief:
-        return SYSTEM_PROMPT
-    return (
-        f"{SYSTEM_PROMPT}\n\n"
-        "## PERFIL DESTE USUÁRIO (resolvido pelo sistema, já vale para esta resposta):\n"
-        f"{brief}\n\n"
-        "Aplique o tom acima desde a primeira frase. Não é preciso chamar "
-        "`get_user_profile_context` só para saber cluster ou FSS — chame "
-        "quando precisar de eventos de vida, comportamentos detectados ou "
-        "assinaturas."
-    )
+    prompt = SYSTEM_PROMPT
+    if brief:
+        prompt = (
+            f"{prompt}\n\n"
+            "## PERFIL DESTE USUÁRIO (resolvido pelo sistema, já vale para esta resposta):\n"
+            f"{brief}\n\n"
+            "Aplique o tom acima desde a primeira frase. Não é preciso chamar "
+            "`get_user_profile_context` só para saber cluster ou FSS — chame "
+            "quando precisar de eventos de vida, comportamentos detectados ou "
+            "assinaturas."
+        )
+    if conexoes:
+        prompt = (
+            f"{prompt}\n\n"
+            "## CONEXÕES E FRESCOR DOS DADOS (resolvido pelo sistema agora; ver FRESCOR DOS DADOS):\n"
+            f"{conexoes}"
+        )
+    return prompt
 
 
 def _system_prompt_da_requisicao() -> str:
@@ -852,19 +877,39 @@ def _system_prompt_da_requisicao() -> str:
     requisição, resolvido a partir do usuário AUTENTICADO (não de um argumento
     do modelo), com cache de 30 minutos. A ferramenta continua valendo por
     eventos de vida, comportamentos e assinaturas, que não cabem no brief.
+
+    Mesma lógica para o frescor: sem saber que o consentimento venceu ou foi
+    revogado, o agente chamava de "este mês" um extrato parado há semanas.
+    A data do último lançamento e a situação de cada conexão entram aqui
+    (cache de 2 minutos — o prompt é remontado a cada passo do agente).
     """
     try:
         from app.agent.identity import usuario_autenticado
-        from app.agent.tools.get_user_profile_context import brief_do_perfil
 
         dono = usuario_autenticado()
-        if not dono:
-            return SYSTEM_PROMPT
+    except Exception as exc:
+        logger.warning("[Agent] dono da requisição indisponível: %s", exc)
+        return SYSTEM_PROMPT
+    if not dono:
+        return SYSTEM_PROMPT
 
-        return prompt_com_perfil(brief_do_perfil(dono))
+    brief = None
+    try:
+        from app.agent.tools.get_user_profile_context import brief_do_perfil
+
+        brief = brief_do_perfil(dono)
     except Exception as exc:  # o chat não pode cair por causa do brief
         logger.warning("[Agent] perfil não injetado no system prompt: %s", exc)
-        return SYSTEM_PROMPT
+
+    conexoes = None
+    try:
+        from app.pluggy_sync.estado_conexao import resumo_para_o_agente
+
+        conexoes = resumo_para_o_agente(dono)
+    except Exception as exc:  # nem por causa do estado das conexões
+        logger.warning("[Agent] conexões não injetadas no system prompt: %s", exc)
+
+    return prompt_com_perfil(brief, conexoes)
 
 
 def _prepare_model_messages(state) -> list[BaseMessage]:
