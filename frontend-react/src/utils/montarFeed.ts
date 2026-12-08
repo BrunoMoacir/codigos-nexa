@@ -128,11 +128,22 @@ export function cardDoRaioX(r: RaioX | null | undefined): FeedCard | null {
 const PESO: Record<CardType, number> = { alert: 0, warn: 1, good: 2, gold: 3, info: 4 };
 
 /** Junta as fontes e separa as colunas: urgente primeiro, maior ganho primeiro. */
+/**
+ * Conexão com o banco que parou de mandar dados (consentimento vencido,
+ * revogado, erro) — o /alerts marca com CRITICAL + RECONECTAR. Não pode ficar
+ * recolhida entre os alertas: sem ela, o resto do feed está desatualizado.
+ */
+export function ehAlertaDeConexao(c: FeedCard): boolean {
+  return c.origem === 'ALERTA' && c.type === 'alert' && c.tag === 'RECONECTAR';
+}
+
 export function montarFeed(alertas: Alerta[], notificacoes: Notificacao[], raioX?: RaioX | null) {
-  const cards: FeedCard[] = [
+  const todos: FeedCard[] = [
     ...alertas.map(cardDoAlerta),
     ...notificacoes.map(cardDaNotificacao).filter((c): c is FeedCard => c !== null),
   ];
+  const conexao = todos.filter(ehAlertaDeConexao);
+  const cards = todos.filter(c => !ehAlertaDeConexao(c));
   const raio = cardDoRaioX(raioX);
   // O Raio-X entra logo depois dos críticos: é o número do "Perdido em tarifas".
   const criticos = cards.filter(c => c.coluna === 'alertas' && c.type === 'alert');
@@ -141,7 +152,7 @@ export function montarFeed(alertas: Alerta[], notificacoes: Notificacao[], raioX
   const oportunidades = cards
     .filter(c => c.coluna === 'oportunidades')
     .sort((a, b) => PESO[a.type] - PESO[b.type] || (b.impactoAnual ?? 0) - (a.impactoAnual ?? 0));
-  return { alertas: alertas_, oportunidades };
+  return { alertas: alertas_, oportunidades, conexao };
 }
 
 /**

@@ -226,3 +226,51 @@ describe('FeedPage — oportunidades em destaque, alertas recolhidos', () => {
     expect(screen.queryByRole('heading', { name: 'Oportunidades' })).toBeNull();
   });
 });
+
+const CONEXAO_REVOGADA = {
+  id: 'conexao_revogada_it-1', type: 'CONNECTION_LOST', level: 'CRITICAL',
+  title: 'Autorização de Itaú revogada',
+  message: 'A autorização dada a Itaú foi revogada no banco. Os dados param em 20/11/2026. Até você reconectar, saldos, alertas e respostas do HIVE sobre essa conta ficam parados.',
+  due_date: '2026-12-08T12:00:00Z', action_url: '/connections',
+  amount: null, context: 'Itaú · Open Finance', tag: 'RECONECTAR',
+};
+
+describe('FeedPage — conexão que parou de atualizar', () => {
+  it('fica no topo, visível, mesmo com os alertas recolhidos', async () => {
+    getAlerts.mockResolvedValue({ alerts: [CONEXAO_REVOGADA, ALERTA_DUPLICADO] });
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [POUPANCA] });
+    renderFeed();
+
+    const aviso = await screen.findByRole('region', { name: 'Conexões que pararam de atualizar' });
+    expect(aviso.textContent).toContain('Autorização de Itaú revogada');
+    expect(aviso.textContent).toContain('Os dados param em 20/11/2026');
+    expect(screen.getByRole('button', { name: /Alertas/ }).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('não se repete dentro dos alertas recolhidos', async () => {
+    getAlerts.mockResolvedValue({ alerts: [CONEXAO_REVOGADA, ALERTA_DUPLICADO] });
+    notificacoes.mockResolvedValue({ total: 1, by_priority: {}, notifications: [POUPANCA] });
+    renderFeed();
+    await screen.findByRole('region', { name: 'Conexões que pararam de atualizar' });
+
+    const setinha = screen.getByRole('button', { name: /Alertas/ });
+    expect(setinha.textContent).toContain('1');
+    fireEvent.click(setinha);
+    expect(screen.getAllByText('Autorização de Itaú revogada')).toHaveLength(1);
+  });
+
+  it('só com a conexão perdida o feed não diz que está vazio', async () => {
+    getAlerts.mockResolvedValue({ alerts: [CONEXAO_REVOGADA] });
+    renderFeed();
+    expect(await screen.findByText('Autorização de Itaú revogada')).toBeTruthy();
+    expect(screen.queryByText('Nenhum alerta ou oportunidade ainda')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reconectar →' })).toBeTruthy();
+  });
+
+  it('vencimento ainda distante (WARNING) continua entre os alertas', async () => {
+    getAlerts.mockResolvedValue({ alerts: [{ ...CONEXAO_REVOGADA, id: 'v30', type: 'TOKEN_EXPIRY', level: 'WARNING', title: 'Conexão com Itaú vence em 20 dias' }] });
+    renderFeed();
+    expect(await screen.findByText('Conexão com Itaú vence em 20 dias')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Conexões que pararam de atualizar' })).toBeNull();
+  });
+});

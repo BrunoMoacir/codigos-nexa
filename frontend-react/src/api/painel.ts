@@ -85,6 +85,13 @@ export interface HistoricoSaude {
   history: { date: string; score: number; savings_rate?: number; profile_type?: string }[];
 }
 
+export type SituacaoDaConexao =
+  'ok' | 'vencendo' | 'vencida' | 'revogada' | 'erro' | 'desatualizada' | 'aguardando' | 'removida';
+
+/** Situações em que os dados daquele banco pararam de chegar. */
+export const CONEXAO_PERDIDA: ReadonlySet<SituacaoDaConexao> =
+  new Set(['vencida', 'revogada', 'erro', 'desatualizada', 'aguardando']);
+
 /** GET /pluggy/connections — conexões persistidas, sem depender da Pluggy. */
 export type OrigemDosDados = 'none' | 'demonstracao' | 'sandbox' | 'open_finance' | 'misto';
 
@@ -97,7 +104,15 @@ export interface Conexoes {
     item_id: string;
     connector_name: string | null;
     connected_at: string | null;
+    /** validade do consentimento: a informada pela instituição, ou estimada (12 meses) */
     consent_expires_estimate: string | null;
+    consent_expires_source?: 'instituicao' | 'estimativa';
+    status?: string | null;
+    /** ok | vencendo | vencida | revogada | erro | desatualizada | aguardando | removida */
+    situacao?: SituacaoDaConexao;
+    situacao_texto?: string;
+    /** até quando a Pluggy entregou dados (YYYY-MM-DD), quando conhecido */
+    data_until?: string | null;
     source: Exclude<OrigemDosDados, 'none' | 'misto'>;
   }[];
 }

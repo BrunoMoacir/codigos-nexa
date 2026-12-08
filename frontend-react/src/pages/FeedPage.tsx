@@ -111,6 +111,17 @@ const css = `
     .fp-seta, .fp-opp { transition: none; }
   }
 
+  /* Conexão perdida: fica no topo, sempre visível — sem ela o resto está parado */
+  .fp-conexao { display: flex; flex-direction: column; border: 1px solid rgba(240,122,100,0.30); border-left: 2px solid var(--fp-vermelho); background: rgba(240,122,100,0.05); }
+  .fp-conexao-item { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 16px 20px; }
+  .fp-conexao-item + .fp-conexao-item { border-top: 1px solid rgba(240,122,100,0.18); }
+  .fp-conexao-tag { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fp-vermelho); }
+  .fp-conexao-titulo { font-size: 0.95rem; font-weight: 500; line-height: 1.35; margin-top: 6px; }
+  .fp-conexao-texto { font-family: var(--f-mono); font-size: 0.72rem; line-height: 1.5; color: var(--ds-cinza); margin-top: 4px; max-width: 640px; }
+  .fp-conexao-btn { padding: 0; background: none; border: none; color: var(--fp-vermelho); font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; }
+  .fp-conexao-btn:focus-visible { outline: 2px solid var(--fp-vermelho); outline-offset: 3px; }
+  @media (hover: hover) { .fp-conexao-btn:hover { text-decoration: underline; text-underline-offset: 3px; } }
+
   /* Demonstração, vazio, carregando */
   .fp-demo { font-family: var(--f-mono); font-size: 0.7rem; color: var(--ds-cinza); }
   .fp-empty { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
@@ -131,6 +142,7 @@ const css = `
     .fp-resumo { grid-template-columns: minmax(0, 1fr); }
     .fp-opp { padding: 18px 18px 16px; }
     .fp-cta { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .fp-conexao-item { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; }
   }
 `;
 
@@ -242,7 +254,7 @@ export const FeedPage: React.FC = () => {
   const demo = isDemoMode(userId);
   const loading = alertsQ.isLoading || notificacoesQ.isLoading || raioXQ.isLoading;
   const real = montarFeed(alertsQ.data?.alerts || [], notificacoesQ.data?.notifications || [], raioXQ.data);
-  const hasReal = real.alertas.length + real.oportunidades.length > 0;
+  const hasReal = real.alertas.length + real.oportunidades.length + real.conexao.length > 0;
   const showDemo = !hasReal && demo;
   const showEmpty = !hasReal && !demo;
 
@@ -269,6 +281,24 @@ export const FeedPage: React.FC = () => {
           <div className="fp-eyebrow">Dossiê de {mes}</div>
           <h1 className="fp-title">O que o banco não te <em>conta.</em></h1>
         </header>
+
+        {real.conexao.length > 0 && (
+          <section className="fp-conexao" aria-label="Conexões que pararam de atualizar">
+            {real.conexao.map(c => (
+              <div key={c.key} className="fp-conexao-item">
+                <div>
+                  <span className="fp-conexao-tag">Dados parados</span>
+                  <div className="fp-conexao-titulo">{c.title}</div>
+                  <div className="fp-conexao-texto">{c.detalhe || c.desc}</div>
+                </div>
+                <button type="button" className="fp-conexao-btn"
+                  onClick={() => navegarComTransicao(navigate, c.rota || '/connections')}>
+                  Reconectar →
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
 
         {!loading && !showEmpty && (
           <section className="fp-resumo" aria-label="Resumo do que você perde">

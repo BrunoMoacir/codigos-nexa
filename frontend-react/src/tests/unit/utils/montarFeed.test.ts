@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Notificacao } from '../../../api/feed';
+import type { Alerta, Notificacao } from '../../../api/feed';
 import type { RaioX } from '../../../api/estrategias';
 import { cardDaNotificacao, cardDoRaioX, montarFeed, totaisDoFeed, valorComPeriodo } from '../../../utils/montarFeed';
 
@@ -100,5 +100,25 @@ describe('montarFeed e totais', () => {
     const { alertas, oportunidades } = montarFeed([], [tarifaSubiu, critico, poupanca, parado], RAIO_X);
     expect(alertas.map(c => c.origem)).toEqual(['SAFE_TO_SPEND_LOW', 'RAIO_X', 'TARIFA_AUMENTO_UNILATERAL']);
     expect(oportunidades.map(c => c.origem)).toEqual(['IDLE_MONEY_DETECTED', 'SAVINGS_BELOW_CDI']);
+  });
+});
+
+describe('montarFeed — conexão perdida', () => {
+  const conexao: Alerta = {
+    id: 'c1', type: 'CONNECTION_LOST', level: 'CRITICAL', title: 'Consentimento de Nubank venceu',
+    message: 'O consentimento de Nubank venceu.', due_date: '2026-12-08T00:00:00Z',
+    action_url: '/connections', context: 'Nubank · Open Finance', tag: 'RECONECTAR',
+  };
+
+  it('sai dos alertas e vai para a lista própria', () => {
+    const { alertas, conexao: lista } = montarFeed([conexao], []);
+    expect(lista.map(c => c.title)).toEqual(['Consentimento de Nubank venceu']);
+    expect(alertas).toEqual([]);
+  });
+
+  it('crítico de outro tipo continua nos alertas', () => {
+    const { alertas, conexao: lista } = montarFeed([{ ...conexao, tag: 'DUPLICADA' }], []);
+    expect(lista).toEqual([]);
+    expect(alertas).toHaveLength(1);
   });
 });
