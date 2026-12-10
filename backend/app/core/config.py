@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     # não tem essa rota.
     FRONTEND_BASE_URL: str = "http://localhost:3000"
 
+    # ID público do cliente OAuth Web da Nexa. O segredo do cliente não é
+    # necessário no fluxo de validação de ID token e não deve ir ao frontend.
+    GOOGLE_CLIENT_ID: str = ""
+
     # Origens permitidas no CORS.
     # Aceita formatos: "*", "https://a.com,https://b.com", ou ["https://a.com","https://b.com"]
     # Padrão "*" só é aceito silenciosamente em development.
