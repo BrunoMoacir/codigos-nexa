@@ -3,6 +3,7 @@ import logging
 import re
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from pydantic import BeforeValidator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -245,10 +246,23 @@ class Settings(BaseSettings):
                 )
             # Link de e-mail (reset de senha, verificação) e retorno do Stripe
             # usam esta URL: em http, o token de reset viaja em texto puro.
-            if self.FRONTEND_BASE_URL.startswith("http://"):
+            try:
+                frontend_url = urlsplit(self.FRONTEND_BASE_URL.strip())
+                _ = frontend_url.port
+            except ValueError:
+                frontend_url = None
+
+            if (
+                frontend_url is None
+                or frontend_url.scheme.lower() != "https"
+                or not frontend_url.hostname
+                or frontend_url.username is not None
+                or frontend_url.password is not None
+            ):
                 raise ValueError(
-                    "FRONTEND_BASE_URL precisa ser https em produção — os links de "
-                    "redefinição de senha levam o token na URL."
+                    "FRONTEND_BASE_URL precisa ser uma URL HTTPS válida, com host e "
+                    "sem credenciais, em produção — os links de redefinição de senha "
+                    "levam o token na URL."
                 )
             if self.ALLOWED_ORIGINS == ["*"]:
                 fallback_origin = (self.FRONTEND_BASE_URL or "").strip().rstrip("/")

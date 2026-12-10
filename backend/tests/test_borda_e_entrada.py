@@ -206,6 +206,21 @@ class TestBootDeProducao:
         with pytest.raises(ValueError, match="FRONTEND_BASE_URL"):
             self._settings(FRONTEND_BASE_URL="http://app.exemplo.com")
 
+    def test_link_de_email_em_http_com_esquema_maiusculo_recusa(self):
+        with pytest.raises(ValueError, match="FRONTEND_BASE_URL"):
+            self._settings(FRONTEND_BASE_URL="HTTP://app.exemplo.com")
+
+    def test_link_de_email_aceita_https_com_esquema_maiusculo(self):
+        assert self._settings(FRONTEND_BASE_URL="HTTPS://app.exemplo.com").APP_ENV == "production"
+
+    @pytest.mark.parametrize(
+        "url",
+        ["https://", "https:///sem-host", "https://app.exemplo.com:porta"],
+    )
+    def test_link_de_email_sem_host_valido_recusa(self, url):
+        with pytest.raises(ValueError, match="FRONTEND_BASE_URL"):
+            self._settings(FRONTEND_BASE_URL=url)
+
 
 # ── X-Request-ID ─────────────────────────────────────────────────────────────
 
