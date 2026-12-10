@@ -6,6 +6,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ChatPage } from './pages/ChatPage';
 import { FeedPage } from './pages/FeedPage';
 import { OrganizarPage } from './pages/OrganizarPage';
+import { FerramentasPage } from './pages/FerramentasPage';
 import { AddCardPage } from './pages/AddCardPage';
 import { HomePage } from './pages/HomePage';
 import { StrategiesPage } from './pages/StrategiesPage';
@@ -62,11 +63,12 @@ function App() {
           <Route path="/reset-password"  element={<ResetPasswordPage />} />
           <Route path="/verify-email"    element={<VerifyEmailPage />} />
 
-          {/* HIVE — 3 abas principais */}
+          {/* HIVE — 4 abas principais */}
           <Route path="/chat"      element={<ChatPage />} />
           <Route path="/feed"      element={<FeedPage />} />
           <Route path="/organizar" element={<OrganizarPage />} />
           <Route path="/organizar/cartao/novo" element={<AddCardPage />} />
+          <Route path="/ferramentas" element={<FerramentasPage />} />
 
           {/* Páginas legadas mantidas */}
           <Route path="/home"        element={<HomePage />} />

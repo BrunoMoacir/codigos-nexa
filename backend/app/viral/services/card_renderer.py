@@ -35,8 +35,8 @@ class CardRenderer:
   </defs>
   <rect width="{_WIDTH}" height="{_HEIGHT}" fill="url(#bg)"/>
 
-  <text x="60" y="120" font-family="Arial, sans-serif" font-size="36" fill="#8B93FF" font-weight="bold">NEXA</text>
-  <text x="60" y="220" font-family="Arial, sans-serif" font-size="40" fill="#FFFFFF">A Nexa te ajudou a guardar</text>
+  <text x="60" y="120" font-family="Arial, sans-serif" font-size="36" fill="#8B93FF" font-weight="bold">HIVE</text>
+  <text x="60" y="220" font-family="Arial, sans-serif" font-size="40" fill="#FFFFFF">O HIVE te ajudou a guardar</text>
 
   <text x="60" y="340" font-family="Arial, sans-serif" font-size="96" fill="#4ADE80" font-weight="bold">{html.escape(total)}</text>
 
@@ -66,7 +66,7 @@ class CardRenderer:
   </defs>
   <rect width="{_WIDTH}" height="{_HEIGHT}" fill="url(#bg2)"/>
 
-  <text x="60" y="110" font-family="Arial, sans-serif" font-size="32" fill="#C39BFF" font-weight="bold">NEXA WRAPPED {report.year}</text>
+  <text x="60" y="110" font-family="Arial, sans-serif" font-size="32" fill="#C39BFF" font-weight="bold">HIVE WRAPPED {report.year}</text>
   <text x="60" y="180" font-family="Arial, sans-serif" font-size="44" fill="#FFFFFF" font-weight="bold">Banco vs. Você</text>
 
   <line x1="60" y1="220" x2="{_WIDTH - 60}" y2="220" stroke="#5B3F8A" stroke-width="2"/>

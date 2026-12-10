@@ -17,14 +17,14 @@ import logging
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 from slowapi import Limiter
-from slowapi.util import get_remote_address
+from app.core.ip_cliente import ip_do_cliente
 
 from app.core.security import require_owner
 from app.widget import service
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/widget", tags=["Widget nativo"])
-limiter = Limiter(key_func=get_remote_address)
+limiter = Limiter(key_func=ip_do_cliente)
 
 # id do aparelho gerado pelo app (UUID). Restrito para não virar campo livre.
 _PADRAO_APARELHO = r"^[A-Za-z0-9_-]{8,100}$"

@@ -1,7 +1,7 @@
 """
 app/runner.py
 
-Runner financeiro da Nexa — versão integrada com Pluggy real e Mock.
+Runner financeiro do HIVE — versão integrada com Pluggy real e Mock.
 Use `get_runner(mode)` em vez de `NexaRunner(mode)` diretamente para
 reaproveitar a instância entre chamadas e evitar reinicializar os 9
 componentes do pipeline a cada request.
@@ -68,7 +68,7 @@ from app.forecast.etl.income_profiler import IncomeProfiler
 
 class NexaRunner:
     """
-    Orquestrador financeiro completo da Nexa.
+    Orquestrador financeiro completo do HIVE.
 
     Pipeline completo:
         1. Pluggy (real ou mock) → Transações brutas

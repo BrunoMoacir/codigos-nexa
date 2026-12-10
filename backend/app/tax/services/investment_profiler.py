@@ -26,10 +26,11 @@ _EXEMPT_SUBTYPES = frozenset({"LCI", "LCA", "CRI", "CRA", "DEBENTURE_INCENTIVADA
 # Come-cotas: IR antecipado em maio e novembro para esses tipos de fundo
 _COME_COTAS_SUBTYPES = frozenset({
     "FIXED_INCOME_FUND", "MULTI_MARKET_FUND", "FUND",
+    "MULTIMARKET_FUND", "INVESTMENT_FUND",  # nomes do SDK oficial da Pluggy
     "FIXED_INCOME", "BALANCED",  # alguns conectores Pluggy usam esses nomes
 })
 
-# Mapeia subtype Pluggy → product_type Nexa
+# Mapeia subtype Pluggy → product_type HIVE
 _SUBTYPE_MAP: dict[str, str] = {
     "CDB": "CDB",
     "LCI": "LCI",
@@ -54,6 +55,17 @@ _SUBTYPE_MAP: dict[str, str] = {
     "STOCK": "ACAO",
     "ETF": "ETF",
     "POUPANCA": "POUPANCA",
+    # Subtipos como a Pluggy manda (SDK pluggy-node, src/types/investment.ts).
+    # Os nomes acima vinham de payload antigo/mock: com o JSON real, fundo
+    # multimercado, Tesouro, debênture e FII caíam no subtipo cru e o IR saía
+    # pela tabela errada.
+    "MULTIMARKET_FUND": "FUNDO_MM",
+    "INVESTMENT_FUND": "FUNDO_RF",
+    "TREASURY": "TESOURO",
+    "DEBENTURES": "DEBENTURE",
+    "LC": "LC",
+    "REAL_ESTATE_FUND": "FII",
+    "BDR": "BDR",
 }
 
 
@@ -63,16 +75,16 @@ class InvestmentProfiler:
     """
 
     def get_portfolio(self, user_id: str) -> list[InvestmentPosition]:
-        item_ids = self._get_user_item_ids(user_id)
-        if not item_ids:
+        itens = self._get_user_items(user_id)
+        if not itens:
             logger.info("[InvestmentProfiler] user=%s sem item_ids Pluggy.", user_id)
             return []
 
         positions: list[InvestmentPosition] = []
-        for item_id in item_ids:
+        for item_id, banco in itens:
             try:
                 raw = self._fetch_investments(item_id)
-                positions.extend(self._parse_investments(raw))
+                positions.extend(self._parse_investments(raw, banco_do_item=banco))
             except Exception as exc:
                 logger.warning(
                     "[InvestmentProfiler] user=%s item=%s: %s", user_id, item_id, exc
@@ -82,20 +94,24 @@ class InvestmentProfiler:
 
     # ── helpers privados ──────────────────────────────────────────────
 
-    def _get_user_item_ids(self, user_id: str) -> list[str]:
+    def _get_user_items(self, user_id: str) -> list[tuple[str, Optional[str]]]:
+        """(item_id, nome do banco) de cada conexão — o banco é o fallback de `bank_name`."""
         try:
             from app.core.database import SessionLocal
             from sqlalchemy import text
 
             with SessionLocal() as db:
                 rows = db.execute(
-                    text("SELECT item_id FROM pluggy_items WHERE user_id = :uid"),
+                    text("SELECT item_id, connector_name FROM pluggy_items WHERE user_id = :uid"),
                     {"uid": user_id},
                 ).fetchall()
-            return [r[0] for r in rows]
+            return [(r[0], r[1]) for r in rows]
         except Exception as exc:
             logger.warning("[InvestmentProfiler] get_item_ids user=%s: %s", user_id, exc)
             return []
+
+    def _get_user_item_ids(self, user_id: str) -> list[str]:
+        return [item_id for item_id, _ in self._get_user_items(user_id)]
 
     def _fetch_investments(self, item_id: str) -> list[dict]:
         from app.core.integrations.pluggy import PluggyClient
@@ -104,38 +120,56 @@ class InvestmentProfiler:
         resp = client.get_investments(item_id)
         return resp.get("results", [])
 
-    def _parse_investments(self, results: list[dict]) -> list[InvestmentPosition]:
+    def _parse_investments(
+        self, results: list[dict], banco_do_item: Optional[str] = None,
+    ) -> list[InvestmentPosition]:
         from app.fiscal.ir_pf_calculator import IRPFCalculator
 
         calc = IRPFCalculator()
         positions: list[InvestmentPosition] = []
 
         for inv in results:
+            if str(inv.get("status") or "").upper() == "TOTAL_WITHDRAWAL":
+                continue   # resgatado: não é mais posição
             try:
-                positions.append(self._map_one(inv, calc))
+                positions.append(self._map_one(inv, calc, banco_do_item=banco_do_item))
             except Exception as exc:
                 logger.debug("[InvestmentProfiler] skip investment %s: %s", inv.get("id"), exc)
 
         return positions
 
-    def _map_one(self, inv: dict, calc) -> InvestmentPosition:
+    def _map_one(self, inv: dict, calc, banco_do_item: Optional[str] = None) -> InvestmentPosition:
         subtype = (inv.get("subtype") or inv.get("type") or "UNKNOWN").upper()
         product_type = _SUBTYPE_MAP.get(subtype, subtype)
-        is_exempt = subtype in _EXEMPT_SUBTYPES
+        is_exempt = subtype in _EXEMPT_SUBTYPES or inv.get("taxExempt") is True
         has_come_cotas = subtype in _COME_COTAS_SUBTYPES and not is_exempt
 
-        amount = float(inv.get("amount") or inv.get("value") or 0)
-        balance = float(inv.get("balance") or amount)
+        # Semântica da Pluggy (docs.pluggy.ai/docs/investments):
+        #   amountOriginal = valor aplicado · amount = bruto atual ·
+        #   balance = líquido (depois de IR/IOF).
+        # Lia-se `amount` como o aplicado e `balance` como o atual: com o JSON
+        # real, o "ganho" virava −(IR + IOF) e o IR estimado zerava.
+        # Sem `amountOriginal` (payload antigo), vale a leitura de antes.
+        if inv.get("amountOriginal") is not None:
+            amount = float(inv.get("amountOriginal") or 0)
+            balance = float(inv.get("amount") or inv.get("balance") or amount)
+        else:
+            amount = float(inv.get("amount") or inv.get("value") or 0)
+            balance = float(inv.get("balance") or amount)
         unrealized_gain = round(balance - amount, 2)
 
         annual_rate = float(
             inv.get("fixedAnnualRate") or inv.get("annualRate") or inv.get("lastTwelveMonthsRate") or 0
         )
 
-        application_date = self._parse_date(inv.get("date") or inv.get("purchaseDate"))
-        holding_months = self._calc_holding_months(
-            inv.get("date") or inv.get("purchaseDate")
-        )
+        # `date` é a data de REFERÊNCIA do valor (cota de hoje), não a da
+        # compra: usá-la dava sempre "1 mês de aplicação" e a alíquota máxima
+        # da tabela regressiva. A compra vem em purchaseDate (ou issueDate).
+        data_da_aplicacao = inv.get("purchaseDate") or inv.get("issueDate")
+        if data_da_aplicacao is None and inv.get("amountOriginal") is None:
+            data_da_aplicacao = inv.get("date")   # payload antigo usava `date` como compra
+        application_date = self._parse_date(data_da_aplicacao)
+        holding_months = self._calc_holding_months(data_da_aplicacao)
         dias = (
             max((date.today() - application_date).days, 0)
             if application_date else max(holding_months, 1) * 30
@@ -159,8 +193,10 @@ class InvestmentProfiler:
             except Exception:
                 pass
 
+        instituicao = inv.get("institution") if isinstance(inv.get("institution"), dict) else {}
         bank_name = (
-            inv.get("issuerName") or inv.get("institutionName") or "Desconhecido"
+            inv.get("issuer") or instituicao.get("name") or banco_do_item
+            or inv.get("issuerName") or inv.get("institutionName") or "Desconhecido"
         )
         product_name = inv.get("name") or f"{product_type} {bank_name}"
 

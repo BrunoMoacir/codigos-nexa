@@ -65,7 +65,7 @@ def get_spending_alerts(
         if df is None or df.is_empty():
             return degradada(
                 "🔔 **Alertas e Notificações Financeiras**\n\n"
-                "Não há transações para analisar. Conecte um banco para a Nexa "
+                "Não há transações para analisar. Conecte um banco para o HIVE "
                 "comparar seus gastos com o seu próprio histórico.",
                 motivo="sem_transacoes", fontes=["transactions_db"],
             )

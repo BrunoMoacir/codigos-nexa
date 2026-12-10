@@ -62,7 +62,7 @@ Gere um roteiro de negociação bancária com base nos dados abaixo.
 Banco: {bank_name}
 Produto: {product}
 Trigger: {trigger}
-Health Score Nexa: {health_score}
+Health Score HIVE: {health_score}
 Meses como bom pagador (sem juros rotativos): {months_as_good_payer}
 {fee_line}
 {market_line}
@@ -236,7 +236,7 @@ class NegotiationScriptGenerator:
                 arg for arg in (
                     f"Sou cliente há pelo menos {months} meses sem atrasos.",
                     # Sem score calculado, este argumento sai do roteiro: mandar o
-                    # usuário afirmar ao gerente um número que a Nexa não mediu é
+                    # usuário afirmar ao gerente um número que o HIVE não mediu é
                     # pior que um argumento a menos.
                     (f"Meu score de relacionamento é {score}/100 — perfil de baixo risco."
                      if score is not None else None),

@@ -1,5 +1,5 @@
 """
-demo/features.py — O catálogo de funcionalidades da HIVE, ligado ao código real.
+demo/features.py — O catálogo de funcionalidades do HIVE, ligado ao código real.
 
 Este módulo é a ponte entre o app Streamlit e o produto. Ele não recalcula
 nada: mapeia as **31 ferramentas do agente** (o registro canônico
@@ -16,7 +16,7 @@ ferramentas caindo no próprio `except` até 2026-08-24.
 
 O que o app acrescenta por cima é o que a prosa não dá: números estruturados
 para os gráficos (`panorama`, `extrato`), o feed proativo real (`build_feed`) e
-a leitura da linha `[NEXA]` de procedência, que em produção é informação de
+a leitura da linha `[HIVE]` de procedência, que em produção é informação de
 sistema e aqui vira o selo de confiança visível na tela.
 
 ## A consistência é verificada na importação
@@ -116,6 +116,18 @@ CATALOGO: tuple[Ferramenta, ...] = (
                       padrao=500.0, maximo=50_000.0, passo=50.0),
         ),
     ),
+    Ferramenta(
+        # Aqui a ferramenta só PROPÕE: gravar exige a confirmação do usuário
+        # numa mensagem seguinte do chat, e a tela não tem esse segundo turno.
+        "manage_goals", "Criar meta",
+        "Cria uma meta ou registra um aporte, com a confirmação do usuário antes de gravar.",
+        "14-engajamento-e-retencao.md", ORGANIZAR, "Planejar", icone="➕",
+        parametros=(
+            Parametro("action", "O que fazer", "opcao", padrao="create", opcoes=("create", "contribute")),
+            Parametro("name", "Nome da meta", "texto", padrao="Reserva de emergência"),
+            Parametro("target_amount", "Valor-alvo", "moeda", padrao=20_000.0, maximo=5_000_000.0, passo=500.0),
+        ),
+    ),
     # ── Orçamento e pares (doc 14) ───────────────────────────────────
     Ferramenta(
         "get_budget_advice", "Orçamento 50/30/20",
@@ -124,7 +136,7 @@ CATALOGO: tuple[Ferramenta, ...] = (
         parametros=(
             Parametro("monthly_income", "Renda mensal (vazio = estimada pelo extrato)",
                       "moeda", padrao=0.0, maximo=200_000.0, passo=100.0,
-                      ajuda="Deixe em 0 para a Nexa estimar pelo extrato — a regra 7b "
+                      ajuda="Deixe em 0 para o HIVE estimar pelo extrato — a regra 7b "
                             "do prompt proíbe o agente de inventar esse número."),
         ),
     ),
@@ -281,7 +293,7 @@ CATALOGO: tuple[Ferramenta, ...] = (
     ),
     Ferramenta(
         "get_negotiation_script", "Negociador",
-        "Roteiro de negociação com o Score Nexa como poder de barganha.",
+        "Roteiro de negociação com o Score HIVE como poder de barganha.",
         "08-negociador.md", ORGANIZAR, "Bancos", icone="🤝", plano="pro",
         parametros=(
             Parametro("bank_name", "Banco", "texto", padrao="",
@@ -395,7 +407,7 @@ class Resultado:
     @property
     def texto_limpo(self) -> str:
         """
-        O texto sem a linha `[NEXA]`.
+        O texto sem a linha `[HIVE]`.
 
         Em produção o agente nunca a repete ao usuário — é informação de
         sistema. Aqui ela sai do corpo e vira o selo de procedência do card,
@@ -403,7 +415,7 @@ class Resultado:
         """
         return "\n".join(
             linha for linha in self.texto.splitlines()
-            if not linha.strip().startswith("[NEXA]")
+            if not linha.strip().startswith("[HIVE]")
         ).strip()
 
 

@@ -139,7 +139,7 @@ def get_financial_forecast(
         # é uma fonte que caiu.
         fontes: list[str] = ["transactions_db"]
 
-        lines = ["📊 **Diagnóstico Financeiro Nexa**", ""]
+        lines = ["📊 **Diagnóstico Financeiro HIVE**", ""]
 
         # ── Safe-to-spend ──────────────────────────────────────────────────
         if safe:

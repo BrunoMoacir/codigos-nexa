@@ -93,7 +93,7 @@ def get_bank_cost_analysis(user_id: str) -> str:
 
     # A confiança e as fontes saíam como prosa, no meio de outras linhas de
     # prosa: o modelo não tinha como distinguir "R$ 0,00 medido" de "R$ 0,00
-    # porque o detector não rodou". Agora vão na linha [NEXA], que o system
+    # porque o detector não rodou". Agora vão na linha [HIVE], que o system
     # prompt sabe ler.
     return com_procedencia(
         "\n".join(lines),

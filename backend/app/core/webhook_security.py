@@ -30,6 +30,8 @@ import os
 
 from fastapi import HTTPException, Request, status
 
+from app.core.ip_cliente import ip_do_cliente
+
 logger = logging.getLogger(__name__)
 
 _TOKEN_HEADER = "x-webhook-token"
@@ -71,7 +73,7 @@ def verify_webhook_token(request: Request) -> None:
     if not hmac.compare_digest(provided.encode(), secret.encode()):
         logger.warning(
             "[WebhookSecurity] Token de webhook inválido (ip=%s)",
-            request.client.host if request.client else "?",
+            ip_do_cliente(request),
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

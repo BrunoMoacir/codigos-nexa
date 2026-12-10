@@ -1,7 +1,7 @@
 """
 app/architect/rate_defaults.py — Fonte única dos defaults de taxa (F3)
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 
 Problema que este módulo resolve:
     O dicionário `market_rates` é montado por `ArchitectService._fetch_market_rates`

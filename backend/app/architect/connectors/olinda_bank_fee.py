@@ -89,7 +89,7 @@ class OlindaBankFeeConnector(BaseConnector):
         Retorna o ValorMaximo (R$) registrado no BACEN para uma tarifa e IF.
         Retorna None se não encontrado ou CNPJ não mapeado.
 
-        fee_code: código interno Nexa (ex: 'MANUTENCAO_CONTA', 'SAQUE', 'EXTRATO')
+        fee_code: código interno HIVE (ex: 'MANUTENCAO_CONTA', 'SAQUE', 'EXTRATO')
         """
         cnpj8 = self._resolve_cnpj8(bank_name)
         if not cnpj8:

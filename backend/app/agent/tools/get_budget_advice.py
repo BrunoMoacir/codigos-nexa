@@ -31,7 +31,7 @@ def get_budget_advice(
     Args:
         user_id: ID do usuário (obrigatório).
         monthly_income: Renda mensal em reais. OPCIONAL — informe apenas se o
-            usuário declarou um valor. Deixe em branco para a Nexa estimar a
+            usuário declarou um valor. Deixe em branco para o HIVE estimar a
             renda pelo extrato (IncomeProfiler). NUNCA invente um valor.
     """
     # `monthly_income` era OBRIGATÓRIO, e o fallback do IncomeProfiler logo

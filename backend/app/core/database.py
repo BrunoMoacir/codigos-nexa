@@ -64,3 +64,9 @@ async def get_async_db() -> AsyncSession:
     """Dependency async — para novas rotas."""
     async with AsyncSessionLocal() as session:
         yield session
+
+
+# Registra o listener de RLS em toda Session (síncrona e a interna da
+# AsyncSession): sem este import, as políticas existiriam no banco e nenhuma
+# transação de requisição levaria `app.user_id` — ver app/core/rls.py.
+from app.core import rls as _rls  # noqa: E402,F401

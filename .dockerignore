@@ -1,9 +1,47 @@
-venv/
-.pytest_cache/
-__pycache__/
-*.pyc
+# Contexto do build da API (Dockerfile da raiz, que copia backend/ inteiro).
+#
+# Os padrões valem a partir da raiz do contexto: `.env` sozinho só pegava o
+# .env da RAIZ. O `COPY backend/` levava junto o backend/.env (todas as chaves)
+# e o banco local para dentro da imagem de quem fizesse o build na própria
+# máquina. Por isso os padrões abaixo usam `**/`.
+
+# Segredos e configuração local
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/keystore.properties
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Bancos e dados locais
+**/*.duckdb
+**/*.duckdb.wal
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+
+# Ambientes, caches e artefatos
+**/venv/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/node_modules/
+**/dist/
+**/test-results/
+**/playwright-report/
+
+# Fora do escopo da imagem da API
 .git/
-.env
 .github/
 .vscode/
-finance.duckdb
+.idea/
+frontend-react/
+docs/

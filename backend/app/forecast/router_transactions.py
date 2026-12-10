@@ -397,16 +397,26 @@ async def get_transactions_summary(
     um ano, com rótulos de mês fixos no código. Aqui o recorte é por mês real
     e cobre o período inteiro pedido.
 
-    `income`/`expenses` são entradas e saídas brutas do extrato (positivos).
-    Não é a renda líquida do `IncomeProfiler` — que exclui transferência entre
-    contas próprias e estorno — e por isso a tela as rotula como entradas.
+    `expenses` é GASTO (ver app.forecast.natureza): saídas sem investimento e
+    sem o pagamento da fatura quando as compras do cartão já estão no extrato —
+    antes a aplicação e a fatura entravam como gasto, e o mês em que se
+    guardava dinheiro parecia o mês em que mais se gastou. `invested` é o
+    líquido aplicado (aplicações − resgates; negativo = resgatou mais).
+    `income` são as entradas sem resgate de investimento; não é a renda
+    líquida do `IncomeProfiler`, que também exclui transferência entre contas
+    próprias e estorno. `net` = income − expenses. `by_category` só tem gasto.
     """
     import polars as pl
+
+    from app.forecast.natureza import com_natureza
 
     vazio = {
         "user_id": user_id, "period": {"start": None, "end": None},
         "n_transactions": 0, "months": [],
-        "totals": {"income": 0.0, "expenses": 0.0, "net": 0.0, "savings_rate_pct": 0.0},
+        "totals": {
+            "income": 0.0, "expenses": 0.0, "invested": 0.0,
+            "net": 0.0, "savings_rate_pct": 0.0,
+        },
         "by_category": [], "data_as_of": None,
     }
     try:
@@ -420,16 +430,22 @@ async def get_transactions_summary(
             ["_mes"].unique().sort()
         )
         janela = meses_com_dado.tail(months).to_list()
+        # A natureza olha o extrato inteiro (há compra no cartão?), não só a janela.
         recorte = (
-            txns.with_columns(pl.col("date").dt.strftime("%Y-%m").alias("_mes"))
+            com_natureza(txns, user_id)
+            .with_columns(pl.col("date").dt.strftime("%Y-%m").alias("_mes"))
             .filter(pl.col("_mes").is_in(janela))
         )
+
+        def _soma(natureza: str, sinal: float) -> pl.Expr:
+            return (sinal * pl.col("amount").filter(pl.col("natureza") == natureza)).sum()
 
         por_mes = (
             recorte.group_by("_mes")
             .agg(
-                pl.col("amount").filter(pl.col("amount") > 0).sum().alias("income"),
-                (-pl.col("amount").filter(pl.col("amount") < 0)).sum().alias("expenses"),
+                _soma("receita", 1.0).alias("income"),
+                _soma("gasto", -1.0).alias("expenses"),
+                _soma("investimento", -1.0).alias("invested"),
             )
             .sort("_mes")
         )
@@ -438,16 +454,18 @@ async def get_transactions_summary(
                 "month": linha["_mes"],
                 "income": round(float(linha["income"] or 0), 2),
                 "expenses": round(float(linha["expenses"] or 0), 2),
+                "invested": round(float(linha["invested"] or 0), 2),
                 "net": round(float((linha["income"] or 0) - (linha["expenses"] or 0)), 2),
             }
             for linha in por_mes.iter_rows(named=True)
         ]
         entradas = sum(m["income"] for m in meses)
         saidas = sum(m["expenses"] for m in meses)
+        investido = sum(m["invested"] for m in meses)
 
         categorias = []
         if "category" in recorte.columns:
-            despesas = recorte.filter(pl.col("amount") < 0)
+            despesas = recorte.filter(pl.col("natureza") == "gasto")
             if despesas.height:
                 agrupado = (
                     despesas.with_columns(pl.col("category").fill_null("Outros"))
@@ -475,6 +493,7 @@ async def get_transactions_summary(
             "totals": {
                 "income": round(entradas, 2),
                 "expenses": round(saidas, 2),
+                "invested": round(investido, 2),
                 "net": round(entradas - saidas, 2),
                 "savings_rate_pct": round((entradas - saidas) / entradas * 100, 1) if entradas else 0.0,
             },

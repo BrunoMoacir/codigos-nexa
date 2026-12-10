@@ -1,5 +1,5 @@
 # app/api/v1/routes/optimizer.py
-# Rotas REST da Funcionalidade 2: Nexa Optimizer
+# Rotas REST da Funcionalidade 2: HIVE Optimizer
 
 import json
 import logging
@@ -53,7 +53,7 @@ def analyze_cards(
     Analisa os gastos do usuário e recomenda o melhor cartão de crédito.
     
     1. Requer `user_id` e opcionalmente `safe_to_spend` ou `monthly_income`.
-    2. Puxa as transações limpas da F1 (Nexa Core Engine).
+    2. Puxa as transações limpas da F1 (HIVE Core Engine).
     3. Simula o retorno matemático e aplica regras de risco e elegibilidade.
     4. Retorna um relatório completo detalhando por que cada cartão é (ou não) recomendado.
     """
@@ -213,7 +213,7 @@ def get_report_detail(
 
 @router.get("/cards")
 def list_available_cards():
-    """Lista todos os cartões disponíveis na base de conhecimento do Nexa."""
+    """Lista todos os cartões disponíveis na base de conhecimento do HIVE."""
     loader = CardKnowledgeBase()
     try:
         cards = loader.load()

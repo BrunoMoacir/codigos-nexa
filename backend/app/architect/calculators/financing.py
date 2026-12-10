@@ -1,7 +1,7 @@
 """
 app/architect/calculators/financing.py - Calculadora de Financiamento
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 2.0.0
 
 Sistemas de Amortização:

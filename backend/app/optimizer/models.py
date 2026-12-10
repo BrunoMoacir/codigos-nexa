@@ -1,5 +1,5 @@
 # app/optimizer/models.py
-# Pydantic schemas para o módulo Nexa Optimizer (Funcionalidade 2)
+# Pydantic schemas para o módulo HIVE Optimizer (Funcionalidade 2)
 # Somente estrutura e tipos, sem lógica de negócio.
 
 from __future__ import annotations

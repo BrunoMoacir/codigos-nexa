@@ -71,14 +71,14 @@ _DISCLAIMER = (
 
 _ACTION_HIGH = (
     "1. Solicite portabilidade de crédito — gratuita por lei (Res. CMN 5.057/2022).\n"
-    "2. Use o Negociador Nexa para gerar roteiro de renegociação personalizado.\n"
+    "2. Use o Negociador HIVE para gerar roteiro de renegociação personalizado.\n"
     "3. Se o banco negar redução, registre reclamação no Banco Central (bcb.gov.br/meubc).\n"
     "4. Para crédito rotativo acumulado, avalie crédito pessoal com taxa menor.\n"
     "5. Consulte advogado especialista em direito bancário antes de acionar o JEC."
 )
 
 _ACTION_MEDIUM = (
-    "1. Compare no Negociador Nexa: outras IFs cobram menos nesta modalidade.\n"
+    "1. Compare no Negociador HIVE: outras IFs cobram menos nesta modalidade.\n"
     "2. Solicite renegociação direta ao banco informando o benchmark BACEN.\n"
     "3. Avalie portabilidade de crédito se a taxa nova for ≥ 20% menor."
 )
@@ -223,7 +223,7 @@ class AbusiveInterestDetector:
                             f"{TETO_CHEQUE_ESPECIAL_BASE_LEGAL} Confira a taxa no seu extrato: "
                             f"acima disso não é 'caro', é fora da norma do CMN."
                         ]),
-                        "Fonte: BACEN SGS + histórico de negociação Nexa",
+                        "Fonte: BACEN SGS + histórico de negociação HIVE",
                         "INDÍCIO — não garante revisão judicial; consulte advogado.",
                     ],
                 ))

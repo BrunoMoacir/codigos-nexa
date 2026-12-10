@@ -7,7 +7,7 @@ from app.core.database import Base
 class ShadowInvoice(Base):
     """Obrigação futura detectada a partir do histórico (assinatura ou parcela).
 
-    "Shadow" porque o banco não conta que ela existe: é o Nexa que deduz,
+    "Shadow" porque o banco não conta que ela existe: é o HIVE que deduz,
     do padrão do extrato, que R$ 49,90 de Netflix e a parcela 5/10 do
     notebook vão cair no mês que vem. É a base do safe-to-spend honesto —
     saldo menos o que já está comprometido.

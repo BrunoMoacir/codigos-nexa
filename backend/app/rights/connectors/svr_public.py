@@ -8,9 +8,9 @@ A consulta pública é a etapa 1 do fluxo oficial do BACEN: informa SE existe
 valor a receber para um CPF/CNPJ + data de nascimento (ou abertura), sem
 revelar o montante. O montante e o resgate exigem login GOV.BR no portal.
 
-Fluxo assistido (o mesmo do site oficial, dentro da Nexa):
+Fluxo assistido (o mesmo do site oficial, dentro do HIVE):
   1. `get_captcha()`      → imagem base64 + hash, exibida ao usuário no app
-  2. usuário digita a resposta do captcha (humano permanece no loop — a Nexa
+  2. usuário digita a resposta do captcha (humano permanece no loop — o HIVE
      NUNCA resolve nem contorna o captcha)
   3. `consultar(...)`     → {tem_valor_a_receber: bool} da API pública
 

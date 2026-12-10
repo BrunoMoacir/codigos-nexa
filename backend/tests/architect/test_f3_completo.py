@@ -1,5 +1,5 @@
 """
-tests/architect/test_f3_completo.py - Teste Abrangente da F3 (Nexa Architect)
+tests/architect/test_f3_completo.py - Teste Abrangente da F3 (HIVE Architect)
 
 COBERTURA:
     1. TestCacheIntegracao     — L1/L2 cache, TTL, get_or_compute, invalidação, chaves

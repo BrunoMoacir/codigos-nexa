@@ -96,7 +96,7 @@ export const PlansPage: React.FC = () => {
       {((checkoutM.isError && !(axios.isAxiosError(checkoutM.error) && checkoutM.error.response?.status === 409)) || portalM.isError) && (
         <div style={faixa('erro')}>{getErrorMessage(portalM.error || checkoutM.error, 'Não foi possível abrir o pagamento.')}</div>
       )}
-      {!podeComprar && <div style={faixa('aviso')}>No app você acompanha o seu plano e os limites. Para assinar ou trocar de plano, entre na sua conta pelo site da HIVE.</div>}
+      {!podeComprar && <div style={faixa('aviso')}>No app você acompanha o seu plano e os limites. Para assinar ou trocar de plano, entre na sua conta pelo site do HIVE.</div>}
       {podeComprar && a && !pagamentosAtivos && <div style={faixa('aviso')}>Pagamentos ainda não estão ativos neste ambiente — os planos aparecem só para consulta.</div>}
 
       <div style={{ ...card, marginBottom: 12 }}>

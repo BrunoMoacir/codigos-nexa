@@ -59,6 +59,8 @@ _SEEN_TTL_DAYS: dict[str, int] = {
     "CHALLENGE_COMPLETED":   30,  # R2.b — conclusão é evento único no mês
     "CHALLENGE_PROGRESS":     7,  # R2.b — no máx. 1 empurrão por semana
     "PURCHASE_FOLLOWUP":     30,  # R1.a — cada compra gera no máx. 1 card
+    "CONEXAO_VENCENDO":      10,  # um aviso na janela de 7 dias (fingerprint por situação)
+    "CONEXAO_PERDIDA":        3,  # lembra a cada 3 dias enquanto não reconectar
 }
 
 
@@ -120,6 +122,9 @@ def compute_fingerprint(user_id: str, n: Notification) -> str:
         parts = [t, m.get("challenge_type", ""), m.get("month", "")]
     elif t == "PURCHASE_FOLLOWUP":
         parts = [t, m.get("transaction_id", "")]
+    elif t in ("CONEXAO_VENCENDO", "CONEXAO_PERDIDA"):
+        # Por item e situação: de "vencendo" para "vencida" é aviso novo.
+        parts = [t, m.get("item_id", ""), m.get("situacao", "")]
     else:
         parts = [t, n.message[:40]]
 

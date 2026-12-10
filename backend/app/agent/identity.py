@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Callable, Iterator, Optional
@@ -38,6 +39,11 @@ logger = logging.getLogger(__name__)
 _USUARIO_AUTENTICADO: ContextVar[Optional[str]] = ContextVar(
     "nexa_usuario_autenticado", default=None
 )
+
+# Cada requisição do chat é um TURNO. Ferramenta que grava (metas) só aceita
+# a confirmação num turno posterior ao da proposta: o modelo não consegue
+# propor e gravar na mesma resposta — o usuário precisa ter falado no meio.
+_TURNO: ContextVar[Optional[str]] = ContextVar("nexa_turno_do_chat", default=None)
 
 _SEM_IDENTIDADE = (
     "FALHA DE IDENTIDADE: a sessão não tem usuário autenticado, então nenhuma "
@@ -51,6 +57,11 @@ def usuario_autenticado() -> Optional[str]:
     return _USUARIO_AUTENTICADO.get()
 
 
+def turno_atual() -> Optional[str]:
+    """Identificador da mensagem do usuário em curso, ou None fora do chat."""
+    return _TURNO.get()
+
+
 @contextmanager
 def usuario_da_requisicao(user_id: str) -> Iterator[None]:
     """
@@ -60,9 +71,11 @@ def usuario_da_requisicao(user_id: str) -> Iterator[None]:
     `run_in_executor` do asyncio não copia o contexto por conta própria.
     """
     token = _USUARIO_AUTENTICADO.set(user_id)
+    token_turno = _TURNO.set(uuid.uuid4().hex)
     try:
         yield
     finally:
+        _TURNO.reset(token_turno)
         _USUARIO_AUTENTICADO.reset(token)
 
 
@@ -155,6 +168,7 @@ def vincular_ao_usuario(tool: Any) -> StructuredTool:
 
 
 __all__ = [
+    "turno_atual",
     "usuario_autenticado",
     "usuario_da_requisicao",
     "vincular_ao_usuario",

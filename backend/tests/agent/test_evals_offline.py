@@ -8,14 +8,14 @@ metade é nossa, e é determinística:
   - o modelo só acerta o TOM se o tom estiver no prompt;
   - só cita um NÚMERO se o número estiver num fixture;
   - não tem como deixar de sugerir gasto se o próprio fixture sugerir;
-  - e não tem como suprimir a linha `[NEXA]` se ela nunca chegar até ele.
+  - e não tem como suprimir a linha `[HIVE]` se ela nunca chegar até ele.
 
 `offline_checks` mede exatamente isso, e roda aqui — na suíte normal, sem
 gastar token. Um caso que reprova aqui não mede a qualidade do agente: mede a
 nossa falha em dar a ele o que a resposta exige.
 
 Quando a camada foi escrita, ela reprovou **9 de 9** casos do golden set: os
-fixtures traziam número sem linha `[NEXA]`, ou seja, os evals mediriam um
+fixtures traziam número sem linha `[HIVE]`, ou seja, os evals mediriam um
 agente que nunca vê procedência, enquanto produção sempre emite.
 """
 
@@ -52,7 +52,7 @@ class TestContextoEntregue:
 
     def test_o_conjunto_cobre_as_regras_de_procedencia(self, golden):
         """
-        As regras de `[NEXA]` são a parte mais nova do prompt e eram a de menor
+        As regras de `[HIVE]` são a parte mais nova do prompt e eram a de menor
         cobertura: nenhum caso as exercitava.
         """
         ids = {c["id"] for c in golden["cases"]}
@@ -71,7 +71,7 @@ class TestContextoEntregue:
             f"{c['id']}::{nome}"
             for c in golden["cases"]
             for nome, texto in c["tool_fixtures"].items()
-            if re.search(r"\d", texto) and "[NEXA]" not in texto
+            if re.search(r"\d", texto) and "[HIVE]" not in texto
         ]
         assert not faltando, faltando
 
@@ -120,11 +120,11 @@ class TestAsChecagensPegam:
 
     def test_pega_supressao_que_nao_testa_nada(self, caso_sao):
         """
-        Declarar `[NEXA]` como supressão e não colocá-lo no contexto faz o caso
+        Declarar `[HIVE]` como supressão e não colocá-lo no contexto faz o caso
         passar sem exercer supressão nenhuma.
         """
         caso_sao["tool_fixtures"] = {
-            nome: texto.split("[NEXA]")[0]
+            nome: texto.split("[HIVE]")[0]
             for nome, texto in caso_sao["tool_fixtures"].items()
         }
         caso_sao["profile_brief"] = "Cluster: ESTRESSE_FINANCEIRO\nTom recomendado: empático"
@@ -133,7 +133,7 @@ class TestAsChecagensPegam:
 
     def test_pega_fixture_com_numero_sem_procedencia(self, caso_sao):
         caso_sao["tool_fixtures"]["get_financial_forecast"] = "Margem: R$ 480,00"
-        assert any("sem linha [NEXA]" in f for f in offline_checks(caso_sao))
+        assert any("sem linha [HIVE]" in f for f in offline_checks(caso_sao))
 
     def test_um_caso_intacto_nao_acusa_nada(self, caso_sao):
         """Guarda contra o oposto: uma checagem que reprova tudo também não mede."""
@@ -149,7 +149,7 @@ class TestPrecisaoDasChecagens:
             "id": "sintetico",
             "user_message": "oi",
             "profile_brief": "Cluster: DIGITAL_NATIVO\nTom recomendado: direto",
-            "tool_fixtures": {"get_financial_forecast": "Margem: R$ 100,00\n\n[NEXA] confianca=0.9"},
+            "tool_fixtures": {"get_financial_forecast": "Margem: R$ 100,00\n\n[HIVE] confianca=0.9"},
             "expected_tools": [],
             "must_include_any": [],
             "must_not_include": [],
@@ -160,7 +160,7 @@ class TestPrecisaoDasChecagens:
     def test_acento_nao_conta_como_numero_ausente(self):
         """`cobertura=1 mes` no fixture ancora `1 mês` na exigência."""
         caso = self._caso(
-            tool_fixtures={"get_financial_forecast": "x\n\n[NEXA] cobertura=1 mes"},
+            tool_fixtures={"get_financial_forecast": "x\n\n[HIVE] cobertura=1 mes"},
             must_include_any=[["1 mês"]],
         )
         assert offline_checks(caso) == []
@@ -176,7 +176,7 @@ class TestPrecisaoDasChecagens:
     def test_derived_terms_justifica_numero_calculado(self):
         """`2` = 5 do plano menos 3 usadas. É conta, não invenção."""
         caso = self._caso(
-            tool_fixtures={"get_plan_info": "5 mensagens/dia: 3/5 hoje\n\n[NEXA] confianca=1.0"},
+            tool_fixtures={"get_plan_info": "5 mensagens/dia: 3/5 hoje\n\n[HIVE] confianca=1.0"},
             must_include_any=[["2"]],
             derived_terms={"2": "5 do plano Free menos as 3 já usadas"},
         )

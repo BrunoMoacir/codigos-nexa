@@ -1,5 +1,5 @@
 # app/forecast/__init__.py
-# F1 - Nexa Forecast (ETL pipeline + cashflow engine)
+# F1 - HIVE Forecast (ETL pipeline + cashflow engine)
 
 from .cashflow.engine import CashflowEngine
 

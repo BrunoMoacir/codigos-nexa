@@ -56,7 +56,7 @@ class SvrBacenClient:
             official_channel="Portal SVR BACEN (acesso com GOV.BR)",
             official_url="https://valoresareceber.bcb.gov.br",
             action_steps=[
-                "Consulte agora dentro da Nexa: informamos na hora se existe valor em seu nome "
+                "Consulte agora dentro do HIVE: informamos na hora se existe valor em seu nome "
                 "(você só responde o desafio de segurança oficial do BACEN).",
                 "Se houver valores, acesse valoresareceber.bcb.gov.br com sua conta GOV.BR "
                 "(nível prata ou ouro) para ver o montante e solicitar o resgate.",

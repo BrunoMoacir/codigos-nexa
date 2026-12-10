@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { AppShell } from '../components/layout/AppShell';
-import { painelApi, dataLonga, diasDesde, ROTULO_ORIGEM } from '../api/painel';
+import { painelApi, dataLonga, diasDesde, ROTULO_ORIGEM, CONEXAO_PERDIDA } from '../api/painel';
 import { conexoesApi, htmlDoWidget } from '../api/conexoes';
 import { followSyncJob, pluggySyncApi } from '../api/pluggySync';
 import type { SyncJobState } from '../api/pluggySync';
@@ -173,6 +173,9 @@ export const ConnectionsPage: React.FC = () => {
           {conexoes.map(c => {
             const diasParaVencer = c.consent_expires_estimate ? -(diasDesde(c.consent_expires_estimate) ?? 0) : null;
             const vencendo = diasParaVencer !== null && diasParaVencer <= 30;
+            // O estado que a Pluggy informou (revogação, erro) vale mais que a conta de dias.
+            const perdida = !!c.situacao && CONEXAO_PERDIDA.has(c.situacao);
+            const estimada = c.consent_expires_source !== 'instituicao';
             return (
               <div key={c.item_id} style={{ border: '1px solid var(--border-color)', borderRadius: 10, padding: 12, marginBottom: 8, display: 'grid', gap: 4 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -181,9 +184,16 @@ export const ConnectionsPage: React.FC = () => {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   Conectado em {dataLonga(c.connected_at?.slice(0, 10))}
-                  {c.consent_expires_estimate && <> · consentimento até ~{dataLonga(c.consent_expires_estimate)}</>}
+                  {c.consent_expires_estimate && <> · consentimento até {estimada ? '~' : ''}{dataLonga(c.consent_expires_estimate)}</>}
                 </div>
-                {vencendo && c.source === 'open_finance' && (
+                {perdida && (
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span role="status" style={{ fontSize: 12, color: '#F07A64' }}>{c.situacao_texto}</span>
+                    <button style={{ ...button, padding: '4px 10px', fontSize: 12 }} disabled={!pluggyOk || tokenMutation.isPending}
+                      onClick={() => tokenMutation.mutate(c.item_id)}>Reconectar</button>
+                  </div>
+                )}
+                {!perdida && vencendo && c.source === 'open_finance' && (
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 12, color: '#b45309' }}>{diasParaVencer! <= 0 ? 'Consentimento vencido' : `Vence em ${diasParaVencer} dia(s)`}</span>
                     <button style={{ ...button, padding: '4px 10px', fontSize: 12 }} disabled={!pluggyOk || tokenMutation.isPending}

@@ -135,7 +135,7 @@ class Settings(BaseSettings):
 
     # Email — remetente padrão
     EMAIL_FROM: str = "noreply@nexa.app"
-    EMAIL_FROM_NAME: str = "Nexa"
+    EMAIL_FROM_NAME: str = "HIVE"
 
     # Backend SMTP (dev / self-hosted)
     # Deixar SMTP_HOST vazio desativa o backend SMTP.
@@ -187,6 +187,41 @@ class Settings(BaseSettings):
     SENTRY_DSN: str = ""
     SENTRY_TRACES_SAMPLE_RATE: float = 0.0
 
+    # ── Borda: proxies, tamanho de corpo, documentação ────────────────────
+    # Quantos proxies À FRENTE da API acrescentam o IP de quem os chamou ao
+    # X-Forwarded-For. O IP do cliente é lido da DIREITA para a esquerda,
+    # pulando esses saltos: o que o próprio cliente escreve no header fica à
+    # esquerda e nunca vira chave de rate limit. No Railway é 1 (a borda);
+    # o nginx do frontend repassa o header da borda sem acrescentar nada.
+    # 0 = ignora o header e usa o IP da conexão (API exposta direto).
+    TRUSTED_PROXY_HOPS: int = 1
+    # Teto do corpo de qualquer requisição. A API não recebe arquivo: o maior
+    # corpo legítimo é uma mensagem de chat. Sem teto, um JSON de 1 GB era
+    # lido inteiro para a memória antes de qualquer validação.
+    MAX_REQUEST_BODY_BYTES: int = 1_048_576
+    # Swagger/ReDoc/OpenAPI em produção entregam o mapa inteiro da API a
+    # qualquer visitante. Desligados em produção, salvo se ligados aqui.
+    API_DOCS_IN_PRODUCTION: bool = False
+
+    # ── Isolamento por usuário no banco (RLS) ─────────────────────────────
+    # Com true, toda transação aberta por uma requisição autenticada leva
+    # `app.user_id` e as políticas de RLS só deixam ver e gravar linhas do
+    # próprio usuário — mesmo que um handler esqueça o WHERE. Ver app/core/rls.py.
+    DB_RLS_ENABLED: bool = True
+
+    # ── Criptografia de campos sensíveis ──────────────────────────────────
+    # Chaves AES-256 no formato "id:base64,id2:base64" — a PRIMEIRA cifra,
+    # todas decifram (rotação sem reescrever o banco de uma vez). Gere com:
+    #   python3 -c "import os,base64;print('k1:'+base64.b64encode(os.urandom(32)).decode())"
+    # OBRIGATÓRIA em produção. Perder a chave = perder os campos cifrados:
+    # guarde uma cópia no cofre de segredos, fora do Railway.
+    DATA_ENCRYPTION_KEYS: str = ""
+
+    # ── Proteção contra robôs (Cloudflare Turnstile) ──────────────────────
+    # Vazio = desligado (dev e testes). Com o segredo, cadastro, "esqueci a
+    # senha" e reenvio de verificação exigem um token válido do widget.
+    TURNSTILE_SECRET_KEY: str = ""
+
     @model_validator(mode="after")
     def _validate_production_secrets(self) -> "Settings":
         if self.APP_ENV == "production":
@@ -194,6 +229,26 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "SECRET_KEY não pode ser o valor mock em produção. "
                     "Defina SECRET_KEY como uma string aleatória segura via variável de ambiente."
+                )
+            # HS256 com segredo curto cai em força bruta offline: um único
+            # access token capturado basta para testar candidatos sem tocar
+            # na API. 32 caracteres é o mínimo de `openssl rand -hex 16`.
+            if len(self.SECRET_KEY) < 32:
+                raise ValueError(
+                    "SECRET_KEY curta demais para produção (mínimo 32 caracteres). "
+                    "Gere com: openssl rand -hex 32"
+                )
+            if not self.DATA_ENCRYPTION_KEYS.strip():
+                raise ValueError(
+                    "DATA_ENCRYPTION_KEYS é obrigatória em produção: sem ela telefone e "
+                    "conversas do chat iriam para o banco em texto puro. Ver docs/SEGURANCA.md."
+                )
+            # Link de e-mail (reset de senha, verificação) e retorno do Stripe
+            # usam esta URL: em http, o token de reset viaja em texto puro.
+            if self.FRONTEND_BASE_URL.startswith("http://"):
+                raise ValueError(
+                    "FRONTEND_BASE_URL precisa ser https em produção — os links de "
+                    "redefinição de senha levam o token na URL."
                 )
             if self.ALLOWED_ORIGINS == ["*"]:
                 fallback_origin = (self.FRONTEND_BASE_URL or "").strip().rstrip("/")

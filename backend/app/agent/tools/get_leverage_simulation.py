@@ -1,7 +1,7 @@
 # app/agent/tools/get_leverage_simulation.py
 """
 Tool: get_leverage_simulation
-Simula a estratégia de alavancagem patrimonial via consórcio (F3.5 — Nexa Architect).
+Simula a estratégia de alavancagem patrimonial via consórcio (F3.5 — HIVE Architect).
 
 Use SEMPRE que o usuário perguntar sobre:
 - "Consigo comprar um imóvel sem gastar nada por mês?"
@@ -42,7 +42,7 @@ def get_leverage_simulation(
     DOIS MODOS DE USO:
 
     Modo 1 — Localização automática (recomendado):
-        Informe city + neighborhood + sqm e a Nexa busca preço/m² e aluguel/m²
+        Informe city + neighborhood + sqm e o HIVE busca preço/m² e aluguel/m²
         da região (FipeZAP) e calcula tudo automaticamente.
         Ex: city="BH", neighborhood="Buritis", sqm=70
 

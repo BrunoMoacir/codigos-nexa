@@ -81,7 +81,7 @@ class TestRequisitosDoAbono:
     def test_os_requisitos_nao_verificaveis_estao_declarados(self):
         """
         Existem para serem MOSTRADOS. São o que separa "você tem direito" — que
-        a Nexa não pode afirmar — de "confira estes pontos", que pode.
+        o HIVE não pode afirmar — de "confira estes pontos", que pode.
         """
         texto = " ".join(p.ABONO_REQUISITOS_NAO_VERIFICAVEIS).lower()
         assert "5 anos" in texto

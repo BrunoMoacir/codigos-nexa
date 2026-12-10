@@ -1,5 +1,5 @@
 """
-demo/streamlit_app.py — Nexa em "produção" para teste ponta a ponta.
+demo/streamlit_app.py — HIVE em "produção" para teste ponta a ponta.
 
 Três superfícies do produto real, alimentadas pelos serviços reais sobre os
 dados das personas (semeados via ETL):
@@ -30,7 +30,7 @@ from demo import data_readers as R  # noqa: E402
 from demo.personas import PERSONAS  # noqa: E402
 from demo.services import build_feed, dashboard_data  # noqa: E402
 
-st.set_page_config(page_title="Nexa — Demo em Produção", page_icon="💸", layout="wide")
+st.set_page_config(page_title="HIVE — Demo em Produção", page_icon="💸", layout="wide")
 
 _PRIORITY_STYLE = {
     "CRITICAL": ("🔴", "#3d1a1a"),
@@ -67,7 +67,7 @@ def _load_feed(user_id: str, income: float) -> list:
 
 # ── Sidebar: seleção de persona ──────────────────────────────────────────
 
-st.sidebar.title("💸 Nexa — Demo")
+st.sidebar.title("💸 HIVE — Demo")
 st.sidebar.caption("Produto real sobre dados que passaram pelo ETL")
 
 persona_key = st.sidebar.selectbox(
@@ -230,7 +230,7 @@ elif page == "🔔 Feed":
 # ══════════════════════════════════════════════════════════════════════
 
 elif page == "💬 Chat":
-    st.title("💬 Chat com o Consultor Nexa")
+    st.title("💬 Chat com o Consultor HIVE")
     st.caption("Agente LangGraph real (31 ferramentas). Usa os dados desta persona.")
 
     from app.core.config import settings
@@ -292,11 +292,11 @@ elif page == "💬 Chat":
 
 
 # ══════════════════════════════════════════════════════════════════════
-# 🗄️ MEUS DADOS — o footprint completo que a Nexa armazena
+# 🗄️ MEUS DADOS — o footprint completo que o HIVE armazena
 # ══════════════════════════════════════════════════════════════════════
 
 elif page == "🗄️ Meus Dados":
-    st.title("🗄️ Tudo que a Nexa guarda sobre você")
+    st.title("🗄️ Tudo que o HIVE guarda sobre você")
     st.caption(
         "Este é o footprint real de uma conta usada há meses — as mesmas tabelas "
         "de produção (contas, histórico de score, tarifas, negociações, desafios, chat)."
@@ -321,7 +321,7 @@ elif page == "🗄️ Meus Dados":
                            _brl(a["balance"]))
         patrimonio = sum(a["balance"] for a in accs)
         st.success(f"**Patrimônio líquido consolidado:** {_brl(patrimonio)} "
-                   f"— a Nexa soma tudo que está espalhado em {len(by_bank)} bancos.")
+                   f"— o HIVE soma tudo que está espalhado em {len(by_bank)} bancos.")
     else:
         st.caption("Sem contas — rode `python3 -m demo.seed`.")
 
@@ -410,7 +410,7 @@ elif page == "🗄️ Meus Dados":
 elif page == "🧬 Aprendizado":
     st.title("🧬 Loops de Aprendizado (dados agregados)")
     st.caption(
-        "O que a Nexa APRENDE com o comportamento real dos usuários — dados "
+        "O que o HIVE APRENDE com o comportamento real dos usuários — dados "
         "globais (não de uma persona só). É a inteligência que se recalibra sozinha."
     )
     loops = R.learning_loops()

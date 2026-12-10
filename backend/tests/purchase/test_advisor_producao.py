@@ -87,7 +87,7 @@ def _opcao(rec, metodo: PaymentMethod) -> PaymentOption:
 class TestFontesDeContextoVivas:
     """
     A feature É o contexto. Uma calculadora de VPL qualquer um faz; o que a
-    Nexa promete é a conta com o SEU caixa e o SEU cartão. Se a fonte cai no
+    HIVE promete é a conta com o SEU caixa e o SEU cartão. Se a fonte cai no
     except, a feature deixa de ser o que é — em silêncio, porque cada fetcher
     engole a exceção e devolve None.
     """
@@ -348,7 +348,7 @@ class TestExtratoSujo:
 
 class TestPerguntasEmAberto:
     """
-    O que a Nexa não sabe e que mudaria a resposta vira pergunta — com o ponto
+    O que o HIVE não sabe e que mudaria a resposta vira pergunta — com o ponto
     de virada JÁ CALCULADO.
 
     A disciplina é não perguntar por perguntar. "A loja dá desconto no Pix?"

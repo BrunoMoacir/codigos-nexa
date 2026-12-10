@@ -70,7 +70,7 @@ def test_router_sanitiza_spoofing_de_user_id():
     "indícios",                                # disclaimer defesa
     "senha GOV.BR",                            # segurança T3
     "encadeie",                                # multi-tool p/ perguntas grandes
-    "[NEXA]",                                  # leitura da linha de procedência
+    "[HIVE]",                                  # leitura da linha de procedência
     "degradado=",                              # não transformar falha em conclusão
     "nunca a repita",                          # a linha é de sistema, não sai na resposta
 ])

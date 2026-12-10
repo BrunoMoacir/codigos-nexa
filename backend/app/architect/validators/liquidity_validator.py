@@ -1,7 +1,7 @@
 """
 app/architect/validators/liquidity_validator.py - Validador de liquidez mensal
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.0
 
 Responsabilidade:

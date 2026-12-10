@@ -1,7 +1,7 @@
 """
 app/architect/calculators/leverage_optimizer.py - Otimizador de Alavancagem Patrimonial
 
-Feature: F3 - Nexa Architect (F3.5 — Leverage Strategy)
+Feature: F3 - HIVE Architect (F3.5 — Leverage Strategy)
 Version: 1.0.0
 
 Responsabilidade:

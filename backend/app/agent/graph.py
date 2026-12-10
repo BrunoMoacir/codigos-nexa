@@ -34,6 +34,7 @@ Ferramentas disponíveis:
  28. get_expert_card_analysis    → Especialista de cartões (Opus + web) p/ baixa confiança
  29. get_transfer_promotions     → R4.b: promoções de transferência de pontos bonificadas
  30. get_plan_info               → Plano atual, limites de uso e catálogo Free/Pro/Total
+ 31. manage_goals                → Cria meta ou registra aporte — sempre com confirmação do usuário
 """
 import inspect
 import logging
@@ -73,6 +74,7 @@ from app.agent.tools.get_portability_analysis import get_portability_analysis
 from app.agent.tools.get_fiscal_calendar import get_fiscal_calendar
 from app.agent.tools.get_monthly_challenges import get_monthly_challenges
 from app.agent.tools.review_recent_purchases import review_recent_purchases
+from app.agent.tools.manage_goals import manage_goals
 
 logger = logging.getLogger(__name__)
 
@@ -127,10 +129,10 @@ Se houver eventos detectados, adapte proativamente:
 - `income_change` (aumento) → sugira aumentar poupança antes de aumentar padrão de vida
 - `income_change` (queda) → priorize cortes e FSS — use `get_spending_alerts`
 
-## PROCEDÊNCIA — LEIA A LINHA `[NEXA]` DE CADA FERRAMENTA:
+## PROCEDÊNCIA — LEIA A LINHA `[HIVE]` DE CADA FERRAMENTA:
 Todo resultado de ferramenta pode terminar com uma linha assim:
 
-    [NEXA] confianca=0.83 | cobertura=6 meses | fontes=transactions_db,income_profiler
+    [HIVE] confianca=0.83 | cobertura=6 meses | fontes=transactions_db,income_profiler
 
 Ela diz o que sustenta os números acima dela. É informação de sistema: **nunca a repita, cite
 ou mencione ao usuário** — use-a para decidir COMO falar.
@@ -146,9 +148,27 @@ ou mencione ao usuário** — use-a para decidir COMO falar.
   tendência, padrão ou perfil. Um mês não mostra tendência.
 - `fontes=` mais curto do que a pergunta exige (ex.: falar de margem sem `f1_safe_to_spend`)
   → diga qual peça faltou em vez de responder como se estivesse completa.
-- Sem linha `[NEXA]` → trate como resultado direto, sem qualificação especial.
+- Sem linha `[HIVE]` → trate como resultado direto, sem qualificação especial.
 
 Nada disso autoriza recusar-se a responder: qualificar é dizer o que se sabe E quão firme é.
+
+## FRESCOR DOS DADOS — DE QUANDO SÃO OS NÚMEROS:
+Quando existir, o bloco "CONEXÕES E FRESCOR DOS DADOS" no fim deste prompt traz a data do
+último lançamento do extrato e a situação de cada banco conectado. É estado do sistema,
+resolvido agora — vale mais que qualquer suposição sua sobre a data dos dados.
+
+- Banco VENCIDA, REVOGADA, COM ERRO, DESATUALIZADA ou AGUARDANDO O USUÁRIO → os dados desse
+  banco PARARAM de chegar. Antes de dar número que dependa dele (saldo, gasto do mês, margem,
+  fatura, alerta), avise em UMA frase e diga como resolver: reconectar o banco em Conexões.
+  Depois responda com o que existe, deixando claro até que data vão os dados.
+- Último lançamento marcado "DADO VELHO" → não chame de "este mês" ou "hoje" o que é anterior
+  a essa data; diga "até DD/MM". Pergunta sobre o mês corrente → avise que o mês está
+  incompleto no extrato antes de somar.
+- Banco VENCENDO → só mencione se a pergunta for sobre conexão/dados ou se faltarem 7 dias
+  ou menos; não abra toda resposta com isso.
+- Tudo em dia → não fale de conexão.
+- Uma vez avisado nesta conversa, não repita o aviso a cada resposta (só se o usuário
+  perguntar ou a situação mudar).
 
 ## REGRA PRINCIPAL — USE SEMPRE AS FERRAMENTAS ANTES DE PEDIR MAIS INFORMAÇÕES:
 Você TEM acesso a dados financeiros reais do usuário. SEMPRE tente chamar a ferramenta relevante primeiro.
@@ -210,6 +230,19 @@ USE QUANDO o usuário perguntar sobre:
 - Metas financeiras (reserva de emergência, viagem, imóvel, etc.)
 - "Quanto falta para minha meta?"
 - Progresso de poupança
+
+### `manage_goals(user_id, action, name=None, target_amount=None, target_date=None, current_amount=None, goal_type=None, goal_name=None, amount=None, confirmation_code=None)`
+USE QUANDO o usuário quiser:
+- CRIAR uma meta: "quero juntar R$ 30 mil até junho de 2027", "cria uma meta de viagem" → action="create"
+- REGISTRAR um aporte: "guardei R$ 500 na reserva", "coloca R$ 1.000 na meta do carro" → action="contribute"
+É a única ferramenta que GRAVA, e grava em duas etapas:
+1. Chame SEM confirmation_code. Ela devolve uma PROPOSTA (nada é gravado) com um código.
+2. Mostre os valores ao usuário e PERGUNTE se pode gravar. Não chame de novo na mesma resposta.
+3. Só quando o usuário responder que sim, chame com os MESMOS valores e o confirmation_code.
+   Se ele mudar algo, gere uma proposta nova. Se ele disser não, não grave.
+- Falta dado (nome, valor, prazo)? PERGUNTE — nunca invente o valor-alvo nem o prazo.
+- Prazo sempre em AAAA-MM-DD ("junho de 2027" → "2027-06-30"; "daqui a 2 anos" → conte a partir de hoje).
+- Antes de registrar aporte sem saber o nome da meta, chame get_goals_summary e pergunte qual.
 
 ### `get_financing_simulation(user_id, target_amount, down_payment=0, max_monthly_budget=None, asset_type="OUTRO", financing_months=48, risk_profile="moderado")`
 USE QUANDO o usuário perguntar sobre:
@@ -481,6 +514,7 @@ AGENT_TOOLS = [
         get_card_optimization,
         get_spending_alerts,
         get_goals_summary,
+        manage_goals,
         get_financing_simulation,
         get_timing_scenarios,
         get_leverage_simulation,
@@ -715,7 +749,6 @@ def _postgres_checkpointer():
     `setup()` cria as tabelas de checkpoint e é idempotente.
     """
     try:
-        from langgraph.checkpoint.postgres import PostgresSaver
         from psycopg.rows import dict_row
         from psycopg_pool import ConnectionPool
 
@@ -732,7 +765,11 @@ def _postgres_checkpointer():
             timeout=5.0,
             kwargs={"autocommit": True, "row_factory": dict_row},
         )
-        saver = PostgresSaver(pool)
+        # Conversas cifradas em repouso (blobs, writes e metadata.writes) —
+        # ver app/agent/checkpoint_cifrado.py
+        from app.agent.checkpoint_cifrado import criar_postgres_saver
+
+        saver = criar_postgres_saver(pool)
         saver.setup()
         return saver
     except Exception as exc:
@@ -797,25 +834,32 @@ def _trim_history(
     return sobra
 
 
-def prompt_com_perfil(brief: str | None) -> str:
+def prompt_com_perfil(brief: str | None, conexoes: str | None = None) -> str:
     """
-    System prompt + brief do perfil, ou o prompt puro quando não há brief.
+    System prompt + brief do perfil + estado das conexões, quando houver.
 
     Função pura de propósito: `scripts/run_agent_evals.py` usa a MESMA
     montagem, senão os evals passariam a medir um caminho que produção não
     percorre mais.
     """
-    if not brief:
-        return SYSTEM_PROMPT
-    return (
-        f"{SYSTEM_PROMPT}\n\n"
-        "## PERFIL DESTE USUÁRIO (resolvido pelo sistema, já vale para esta resposta):\n"
-        f"{brief}\n\n"
-        "Aplique o tom acima desde a primeira frase. Não é preciso chamar "
-        "`get_user_profile_context` só para saber cluster ou FSS — chame "
-        "quando precisar de eventos de vida, comportamentos detectados ou "
-        "assinaturas."
-    )
+    prompt = SYSTEM_PROMPT
+    if brief:
+        prompt = (
+            f"{prompt}\n\n"
+            "## PERFIL DESTE USUÁRIO (resolvido pelo sistema, já vale para esta resposta):\n"
+            f"{brief}\n\n"
+            "Aplique o tom acima desde a primeira frase. Não é preciso chamar "
+            "`get_user_profile_context` só para saber cluster ou FSS — chame "
+            "quando precisar de eventos de vida, comportamentos detectados ou "
+            "assinaturas."
+        )
+    if conexoes:
+        prompt = (
+            f"{prompt}\n\n"
+            "## CONEXÕES E FRESCOR DOS DADOS (resolvido pelo sistema agora; ver FRESCOR DOS DADOS):\n"
+            f"{conexoes}"
+        )
+    return prompt
 
 
 def _system_prompt_da_requisicao() -> str:
@@ -833,19 +877,39 @@ def _system_prompt_da_requisicao() -> str:
     requisição, resolvido a partir do usuário AUTENTICADO (não de um argumento
     do modelo), com cache de 30 minutos. A ferramenta continua valendo por
     eventos de vida, comportamentos e assinaturas, que não cabem no brief.
+
+    Mesma lógica para o frescor: sem saber que o consentimento venceu ou foi
+    revogado, o agente chamava de "este mês" um extrato parado há semanas.
+    A data do último lançamento e a situação de cada conexão entram aqui
+    (cache de 2 minutos — o prompt é remontado a cada passo do agente).
     """
     try:
         from app.agent.identity import usuario_autenticado
-        from app.agent.tools.get_user_profile_context import brief_do_perfil
 
         dono = usuario_autenticado()
-        if not dono:
-            return SYSTEM_PROMPT
+    except Exception as exc:
+        logger.warning("[Agent] dono da requisição indisponível: %s", exc)
+        return SYSTEM_PROMPT
+    if not dono:
+        return SYSTEM_PROMPT
 
-        return prompt_com_perfil(brief_do_perfil(dono))
+    brief = None
+    try:
+        from app.agent.tools.get_user_profile_context import brief_do_perfil
+
+        brief = brief_do_perfil(dono)
     except Exception as exc:  # o chat não pode cair por causa do brief
         logger.warning("[Agent] perfil não injetado no system prompt: %s", exc)
-        return SYSTEM_PROMPT
+
+    conexoes = None
+    try:
+        from app.pluggy_sync.estado_conexao import resumo_para_o_agente
+
+        conexoes = resumo_para_o_agente(dono)
+    except Exception as exc:  # nem por causa do estado das conexões
+        logger.warning("[Agent] conexões não injetadas no system prompt: %s", exc)
+
+    return prompt_com_perfil(brief, conexoes)
 
 
 def _prepare_model_messages(state) -> list[BaseMessage]:

@@ -48,9 +48,16 @@ from app.pluggy_sync.models_orm import (
     PHASE_WAITING_BANK,
     PluggySyncJob,
 )
-from app.pluggy_sync.runner import ItemNotReady, sync_item_transactions, wait_item_ready
+from app.pluggy_sync.estado_conexao import registrar_estado
+from app.pluggy_sync.runner import ITEM_BLOCKED, ItemNotReady, sync_item_transactions, wait_item_ready
 
 logger = logging.getLogger(__name__)
+
+# O que o usuário vê quando a falha não é uma das previstas (ItemNotReady tem
+# mensagem própria, escrita para ele). Antes ia `str(e)` para o estado do job
+# — e dali para a tela e o SSE: mensagem de driver, URL da Pluggy, trecho de
+# SQL. O detalhe fica no log, com o traceback.
+_ERRO_GENERICO_DO_ITEM = "Não foi possível sincronizar este banco agora. Tente novamente em alguns minutos."
 
 # Quanto tempo esperar cada item sair de UPDATING antes de desistir dele.
 ITEM_READY_TIMEOUT = 180.0
@@ -530,12 +537,17 @@ def run_job(
         except ItemNotReady as e:
             failed += 1
             entry.update({"status": JOB_ERROR, "item_status": e.item_status, "error": e.message})
+            if e.item_status in ITEM_BLOCKED:
+                # Erro de login, MFA pendente, desatualizada: fica gravado para
+                # o feed, as notificações e o agente avisarem o usuário.
+                # (Tempo esgotado não é estado da conexão: não grava.)
+                registrar_estado(item_id, {"status": e.item_status}, user_id=str(user_id))
             publish(PHASE_WAITING_BANK, e.message, 5)
             continue
         except Exception as e:  # falha inesperada não pode matar os outros items
             failed += 1
             logger.error("[PluggySync] Erro esperando item %s: %s", item_id, e, exc_info=True)
-            entry.update({"status": JOB_ERROR, "error": str(e)})
+            entry.update({"status": JOB_ERROR, "error": _ERRO_GENERICO_DO_ITEM})
             publish(PHASE_WAITING_BANK, "Falha ao consultar a conexão.", 5)
             continue
 
@@ -588,7 +600,7 @@ def run_job(
         except Exception as e:
             failed += 1
             logger.error("[PluggySync] Erro sincronizando item %s: %s", item_id, e, exc_info=True)
-            entry.update({"status": JOB_ERROR, "error": str(e)})
+            entry.update({"status": JOB_ERROR, "error": _ERRO_GENERICO_DO_ITEM})
             publish(PHASE_PROCESSING, "Falha ao sincronizar a conexão.", 20)
 
     # 3. Fechar o job.

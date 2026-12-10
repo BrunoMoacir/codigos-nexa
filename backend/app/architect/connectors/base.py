@@ -1,7 +1,7 @@
 """
 app/architect/connectors/base.py - Connector abstrato para APIs externas
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.1
 
 Responsabilidade:

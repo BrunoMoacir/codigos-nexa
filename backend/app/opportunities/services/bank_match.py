@@ -115,7 +115,7 @@ class BankMatchService:
             best_bank=best.bank_name if best else None,
             switch_recommendation=self._build_recommendation(best, current, amount),
             disclaimer=disclaimer,
-            data_sources=DATA_SOURCES + ["Tarifas: BACEN/curadoria (market_fees_db)", "Cartões: catálogo Nexa (optimizer)"],
+            data_sources=DATA_SOURCES + ["Tarifas: BACEN/curadoria (market_fees_db)", "Cartões: catálogo HIVE (optimizer)"],
             generated_at=datetime.now(timezone.utc),
         )
 

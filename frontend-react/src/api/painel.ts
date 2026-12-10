@@ -85,6 +85,13 @@ export interface HistoricoSaude {
   history: { date: string; score: number; savings_rate?: number; profile_type?: string }[];
 }
 
+export type SituacaoDaConexao =
+  'ok' | 'vencendo' | 'vencida' | 'revogada' | 'erro' | 'desatualizada' | 'aguardando' | 'removida';
+
+/** Situações em que os dados daquele banco pararam de chegar. */
+export const CONEXAO_PERDIDA: ReadonlySet<SituacaoDaConexao> =
+  new Set(['vencida', 'revogada', 'erro', 'desatualizada', 'aguardando']);
+
 /** GET /pluggy/connections — conexões persistidas, sem depender da Pluggy. */
 export type OrigemDosDados = 'none' | 'demonstracao' | 'sandbox' | 'open_finance' | 'misto';
 
@@ -97,7 +104,15 @@ export interface Conexoes {
     item_id: string;
     connector_name: string | null;
     connected_at: string | null;
+    /** validade do consentimento: a informada pela instituição, ou estimada (12 meses) */
     consent_expires_estimate: string | null;
+    consent_expires_source?: 'instituicao' | 'estimativa';
+    status?: string | null;
+    /** ok | vencendo | vencida | revogada | erro | desatualizada | aguardando | removida */
+    situacao?: SituacaoDaConexao;
+    situacao_texto?: string;
+    /** até quando a Pluggy entregou dados (YYYY-MM-DD), quando conhecido */
+    data_until?: string | null;
     source: Exclude<OrigemDosDados, 'none' | 'misto'>;
   }[];
 }
@@ -138,10 +153,13 @@ export const painelApi = {
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 export function brl(valor: number, casas = 2): string {
+  // -0 e valores como -0,001 arredondam para zero mas guardam o sinal:
+  // a tela mostrava "-R$ 0,00" (ex.: "vs. melhor cartão único" nas Estratégias)
+  const v = Math.abs(valor) < 0.5 * 10 ** -casas ? 0 : valor;
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency', currency: 'BRL',
     minimumFractionDigits: casas, maximumFractionDigits: casas,
-  }).format(valor);
+  }).format(v);
 }
 
 /**

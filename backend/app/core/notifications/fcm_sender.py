@@ -65,7 +65,7 @@ def _access_token(cred: dict, transport: httpx.BaseTransport | None = None, forc
         agora = time.time()
         if not forcar and _cache["token"] and float(_cache["expira"]) - 60 > agora:
             return str(_cache["token"])
-        from jose import jwt
+        import jwt
 
         claims = {
             "iss": cred["client_email"],
@@ -156,12 +156,23 @@ def enviar(token: str, title: str, body: str, url: str = "/feed", tag: str = "",
 # ── aparelhos ────────────────────────────────────────────────────────────
 
 def registrar_aparelho(user_id: str, token: str, platform: str, app_version: str | None) -> None:
-    """Grava (ou transfere para este usuário) o token do aparelho."""
+    """
+    Grava (ou transfere para este usuário) o token do aparelho.
+
+    O token FCM é ÚNICO por aparelho físico. Quando outra conta entra no
+    mesmo celular, a linha da conta anterior passa para esta — e essa escrita
+    cruza usuários por natureza, então roda fora do isolamento por RLS
+    (app/core/rls.py), que de outro modo esconderia a linha antiga, o INSERT
+    bateria na chave única e o aparelho continuaria entregando os alertas da
+    conta anterior. Quem chama é a rota autenticada do NOVO dono; o token só
+    é conhecido pelo app instalado no aparelho.
+    """
+    from app.core import rls
     from app.core.database import SessionLocal
     from app.notifications.models_orm import PushDevice
 
     agora = datetime.now(timezone.utc)
-    with SessionLocal() as db:
+    with rls.sem_isolamento(), SessionLocal() as db:
         row = db.query(PushDevice).filter(PushDevice.token == token).first()
         if row is None:
             db.add(PushDevice(

@@ -68,7 +68,7 @@ def build_sweep_preview(
         holding_months=request.holding_months,
         top_opportunity=top,
         reason=(
-            "Prévia calculada. A Nexa não movimentou o dinheiro: a execução "
+            "Prévia calculada. O HIVE não movimentou o dinheiro: a execução "
             "depende de consentimento e da iniciação de pagamento Open Finance fase 4."
         ),
         disclaimer=DISCLAIMER,

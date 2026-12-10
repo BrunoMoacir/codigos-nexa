@@ -126,7 +126,7 @@ class PaymentOption(BaseModel):
 
 class FollowUpQuestion(BaseModel):
     """
-    Dado que a Nexa não tem como saber e que MUDARIA a recomendação.
+    Dado que o HIVE não tem como saber e que MUDARIA a recomendação.
 
     Mesma forma da `FollowUpQuestion` do Architect (question_id /
     field_to_populate / priority / rationale), para que o front e o agente
@@ -201,7 +201,7 @@ class PurchaseRecommendation(BaseModel):
     follow_up_questions: list[FollowUpQuestion] = Field(
         default_factory=list,
         description=(
-            "O que a Nexa não sabe e mudaria a resposta. Emitido só quando a "
+            "O que o HIVE não sabe e mudaria a resposta. Emitido só quando a "
             "resposta pode virar a recomendação — ver PurchaseAdvisor."
         ),
     )

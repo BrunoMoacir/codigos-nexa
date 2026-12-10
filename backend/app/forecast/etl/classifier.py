@@ -12,9 +12,14 @@ CORREÇÕES APLICADAS:
 RESPONSABILIDADE:
     Categoriza transações usando keywords (RULES mode funcional)
 
-CATEGORIAS (10):
-    Alimentação, Transporte, Saúde, Educação, Lazer,
-    Moradia, Vestuário, Transferências, Investimentos, Outros
+CATEGORIAS (12):
+    Alimentação, Transporte, Saúde, Educação, Lazer, Compras,
+    Moradia, Vestuário, Renda, Transferências, Investimentos, Outros
+
+    Renda só vale para ENTRADA (o mesmo "irpf" que é restituição na entrada é
+    imposto pago na saída). Transferências é o trilho do pagamento (pix, ted,
+    doc, carteira digital) e é testada por ÚLTIMO: "pix otica vision" é uma
+    compra na ótica, não uma transferência.
 
 USAGE:
     classifier = TransactionClassifier(mode="RULES")
@@ -74,23 +79,24 @@ CATEGORIES = [
     "Saúde",
     "Educação",
     "Lazer",
+    "Compras",
     "Moradia",
     "Vestuário",
+    "Renda",
     "Transferências",
     "Investimentos",
     "Outros"
 ]
 
+# Só classifica lançamento de ENTRADA (amount > 0).
+SOMENTE_ENTRADA = frozenset({"Renda"})
+
 # Keywords por categoria (sem acentos, lowercase)
-# ORDEM IMPORTA: Mais específico primeiro (evita conflitos)
+# ORDEM IMPORTA: Mais específico primeiro (evita conflitos). Transferências é a
+# última: era a primeira, e qualquer "pix ..." parava ali antes de olhar o que
+# foi comprado — o Pix na ótica e o celular comprado por Pix viravam
+# transferência e sumiam das categorias de consumo.
 CATEGORY_KEYWORDS = {
-    "Transferências": [
-        r"\b(pix|transferencia|ted|doc)\b",
-        r"\b(enviado|recebido|transfer)\b",
-        r"\b(cpf|cnpj)\b",
-        r"\b(picpay|pagbank|mercado\s*pago)\b",
-    ],
-    
     "Investimentos": [
         r"\b(corretora|xp|clear|rico|inter\s*invest)\b",
         r"\b(btg|modal|easynvest)\b",
@@ -110,7 +116,9 @@ CATEGORY_KEYWORDS = {
         r"\b(mcdonalds|burger\s*king|subway|kfc)\b",
         r"\b(restaurante|lanchonete|padaria|confeitaria)\b",
         r"\b(pizzaria|hamburgueria|churrascaria)\b",
-        r"\b(supermercado|mercado|market|mercearia)\b",
+        r"\b(cafeteria|starbucks|steakhouse|outback|sorveteria|doceria)\b",
+        # "mercado pago" é carteira digital e "mercado livre" é marketplace
+        r"\b(supermercado|mercado(?!\s*(pago|livre))|market|mercearia)\b",
         r"\b(carrefour|pao\s*de\s*acucar|extra|walmart)\b",
         r"\b(zona\s*sul|guanabara|assai|atacadao)\b",
         r"\b(delivery|entrega|pedido)\b",
@@ -140,6 +148,7 @@ CATEGORY_KEYWORDS = {
         r"\b(exame|consulta|raio\s*x|ultrassom)\b",
         r"\b(plano\s*de\s*saude|convenio|unimed|amil|sulamerica)\b",
         r"\b(health|medical)\b",
+        r"\b(otica|oculos|lentes?\s*de\s*contato)\b",
     ],
     
     "Educação": [
@@ -166,6 +175,16 @@ CATEGORY_KEYWORDS = {
         r"\b(game|jogo)\b",
     ],
     
+    # Varejo, eletrônicos e marketplaces. Antes caíam em "Outros" (Magazine
+    # Luiza, Amazon, Shopee) ou, pagos por Pix, em "Transferências".
+    "Compras": [
+        r"\b(magazine\s*luiza|magalu|americanas|submarino|shoptime|casas\s*bahia|ponto\s*frio|fast\s*shop|kabum)\b",
+        r"\b(amazon(?!\s*prime)|mercado\s*livre|shopee|aliexpress|temu)\b",
+        r"\b(samsung|iphone|xiaomi|motorola|apple\s*store)\b",
+        r"\b(smartphone|notebook|tablet|televisao|geladeira|fogao|microondas|lava\s*loucas|maquina\s*de\s*lavar)\b",
+        r"\b(eletro|eletrodomesticos?|eletronicos?)\b",
+    ],
+
     "Moradia": [
         r"\b(aluguel|rent|condominio|iptu)\b",
         r"\b(imobiliaria|imovel)\b",
@@ -187,6 +206,20 @@ CATEGORY_KEYWORDS = {
         r"\b(calcado|sapato|tenis|sandalia|chinelo)\b",
         r"\b(bolsa|mochila|carteira|cinto)\b",
         r"\b(lavanderia|costureira|alfaiate)\b",
+    ],
+
+    # Só entradas (ver SOMENTE_ENTRADA): o crédito de salário caía em "Outros".
+    "Renda": [
+        r"\b(salario|folha|holerite|vencimentos|pro\s*labore|prolabore)\b",
+        r"\b(decimo\s*terceiro|ferias|rescisao|plr|participacao\s*nos\s*lucros)\b",
+        r"\b(restituicao|aposentadoria|beneficio\s*inss|pensao)\b",
+    ],
+
+    "Transferências": [
+        r"\b(pix|transferencia|ted|doc)\b",
+        r"\b(enviado|recebido|transfer)\b",
+        r"\b(cpf|cnpj)\b",
+        r"\b(picpay|pagbank|mercado\s*pago)\b",
     ],
 }
 
@@ -291,11 +324,17 @@ class TransactionClassifier:
         )
         descricoes = normalizado["description"].to_list()
         merchants = normalizado["merchant"].to_list()
+        # Sem a coluna de valor não dá para saber o sentido: ninguém vira Renda.
+        entradas = (
+            [(v or 0) > 0 for v in df["amount"].to_list()]
+            if "amount" in df.columns
+            else [False] * df.height
+        )
 
         categories: list[str] = []
         confidences: list[float] = []
 
-        for chave, descricao, merchant in zip(chaves, descricoes, merchants):
+        for chave, descricao, merchant, entrada in zip(chaves, descricoes, merchants, entradas):
             # Ordem importa: a chave canônica primeiro, porque é o texto com
             # maior densidade de sinal. A descrição crua do Itaú
             # ("compra cartao 1234 netflix.com sao paulo br") tem tanto ruído
@@ -305,7 +344,7 @@ class TransactionClassifier:
             for texto, peso in ((chave, 1.0), (descricao, 1.0), (merchant, 0.9)):
                 if not texto:
                     continue
-                cat, conf = self._classify_text(texto)
+                cat, conf = self._classify_text(texto, entrada=entrada)
                 if cat != "Outros":
                     category, confidence = cat, conf * peso
                     break
@@ -319,14 +358,20 @@ class TransactionClassifier:
             pl.lit("RULES").alias("category_source"),
         ])
     
-    def _classify_text(self, text: str) -> tuple[str, float]:
-        """Classifica texto usando regex patterns."""
+    def _classify_text(self, text: str, entrada: bool = False) -> tuple[str, float]:
+        """Classifica texto usando regex patterns.
+
+        `entrada` libera as categorias de SOMENTE_ENTRADA (Renda): o mesmo
+        "irpf" é restituição quando entra e imposto quando sai.
+        """
         if not text or text.isspace():
             return ("Outros", 0.50)
         
         # Uma regex combinada por categoria (alternância dos ~9 padrões) em
         # vez de percorrer padrão a padrão: mesma resposta, ~70 buscas viram 8.
         for category, pattern in self.combined_patterns_re.items():
+            if not entrada and category in SOMENTE_ENTRADA:
+                continue
             match = pattern.search(text)
             if match:
                 matched_text = match.group(0)

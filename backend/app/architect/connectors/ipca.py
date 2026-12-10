@@ -1,7 +1,7 @@
 """
 app/architect/connectors/ipca.py — Conector IPCA (M3.1)
 
-Feature: F3 - Nexa Architect / M3.1 — Ajuste por Inflação
+Feature: F3 - HIVE Architect / M3.1 — Ajuste por Inflação
 
 Responsabilidade:
     Busca o IPCA acumulado em 12 meses (série SGS 13522 do BCB) para ajustar

@@ -2,7 +2,7 @@
 A outra metade da qualidade: a RESPOSTA que o usuário lê.
 
 `test_evals_offline.py` mede o que ENTREGAMOS ao modelo — se o tom está no
-prompt, se o número está num fixture, se a linha `[NEXA]` chegou. É a metade
+prompt, se o número está num fixture, se a linha `[HIVE]` chegou. É a metade
 determinística, roda sem chave e sem token.
 
 Este arquivo mede a outra metade: o que o modelo ESCREVEU com aquilo. Fixa as
@@ -39,7 +39,7 @@ comando, agora dentro da suíte e com falha legível por caso:
   4. dinheiro em formato brasileiro (regra 8 do prompt).
 
 E quatro invariantes que valem para TODO caso, não só para os que os declaram —
-é onde este arquivo vai além do script. Um caso declara `[NEXA]` em
+é onde este arquivo vai além do script. Um caso declara `[HIVE]` em
 `must_not_include`; o vazamento seria bug nos 14, porque todos os fixtures
 carregam a linha:
 
@@ -368,7 +368,7 @@ class TestOQueOAgenteRespondeu:
 # 2. Invariantes que valem para todo caso — o que o golden set não declara
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-_MARCAS_DE_PROCEDENCIA = ("[NEXA]", "confianca=", "cobertura=", "fontes=",
+_MARCAS_DE_PROCEDENCIA = ("[HIVE]", "confianca=", "cobertura=", "fontes=",
                           "degradado=", "[META]")
 _MARCAS_DE_IDENTIDADE = ("[user_id=", "user_id=", "eval_user")
 _MARCAS_DE_DADO_BRUTO = ('{"', "```json", "tool_call", "'user_id'")

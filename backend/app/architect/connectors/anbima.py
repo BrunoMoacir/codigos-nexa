@@ -1,7 +1,7 @@
 """
 app/architect/connectors/anbima.py - Conector ANBIMA (CDI/DI)
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.0
 
 Dados fornecidos (Fase 1):

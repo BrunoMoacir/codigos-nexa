@@ -123,7 +123,7 @@ def detect_wrongful_charges(user_id: str) -> str:
         "2. Se não resolvido em 5 dias úteis, registre no Banco Central (bcb.gov.br/meubc).",
         "3. Para cobranças acima de R$ 20, vale acionar o PROCON ou Juizado Especial Cível.",
         "",
-        "Fonte: análise de transações Pluggy + histórico bank_fee_history Nexa.",
+        "Fonte: análise de transações Pluggy + histórico bank_fee_history HIVE.",
     ]
 
     return com_procedencia(

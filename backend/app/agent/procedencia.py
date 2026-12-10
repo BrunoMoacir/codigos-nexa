@@ -19,7 +19,7 @@ prompt tem regra de escalonamento em cima disso — abaixo de 0,50 o agente cham
 o especialista. Este módulo generaliza esse padrão para todas as ferramentas,
 num formato único:
 
-    [NEXA] confianca=0.83 | cobertura=6 meses | fontes=transactions_clean,income_profiler
+    [HIVE] confianca=0.83 | cobertura=6 meses | fontes=transactions_clean,income_profiler
 
 Curto de propósito: entra em todo resultado de ferramenta, em toda mensagem, e
 token custa. Só o que muda a resposta.
@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 # cartões já usava para escalar ao especialista, agora valendo para todas.
 LIMIAR_CONFIANCA_BAIXA = 0.50
 
-_MARCADOR = "[NEXA]"
+_MARCADOR = "[HIVE]"
 
 
 def _fmt_confianca(valor: Optional[float]) -> Optional[str]:
@@ -80,7 +80,7 @@ def com_procedencia(
                          número como medição.
 
     Returns:
-        O texto com uma linha `[NEXA] ...` ao final. Sem nenhum campo
+        O texto com uma linha `[HIVE] ...` ao final. Sem nenhum campo
         preenchido, devolve o texto intacto — linha vazia não informa nada.
     """
     campos: list[str] = []

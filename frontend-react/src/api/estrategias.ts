@@ -238,6 +238,13 @@ export interface Comparacao {
 
 // ── F5 · F7 · F13 ───────────────────────────────────────────────────────────
 
+/** Nome de cada tipo de cobrança do Raio-X (`by_fee_type`). */
+export const ROTULO_TARIFA: Record<string, string> = {
+  JUROS_ROTATIVO: 'Juros do rotativo', ANUIDADE_CARTAO: 'Anuidade do cartão', SEGURO_PRESTAMISTA: 'Seguro prestamista',
+  PACOTE_SERVICOS: 'Pacote de serviços', TARIFA_MANUTENCAO: 'Manutenção de conta', TED_DOC: 'TED/DOC', SAQUE: 'Saque',
+  CHEQUE_ESPECIAL: 'Cheque especial', IOF: 'IOF',
+};
+
 export interface RaioX {
   analysis_months: number;
   period_start: string;

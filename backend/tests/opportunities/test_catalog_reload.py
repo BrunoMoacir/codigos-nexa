@@ -37,7 +37,10 @@ class TestCatalogReload:
         assert not any(i.bank_name == "Banco Teste" for i in before)
 
         _write_catalog(live, cdi_pct=120.0)
-        comparator._catalog_loaded_at = 0.0  # simula TTL expirado (15 min)
+        # simula o TTL (15 min) expirado. -inf, e não 0.0: o TTL é medido com
+        # time.monotonic(), que conta desde o boot — num runner do CI ligado há
+        # poucos minutos, 0.0 ainda está DENTRO do TTL e nada recarregava.
+        comparator._catalog_loaded_at = float("-inf")
 
         after = comparator.rank(amount=1_000, holding_months=12, cdi_annual=0.1465)
         assert [i.bank_name for i in after] == ["Banco Teste"]
@@ -54,7 +57,7 @@ class TestCatalogReload:
         _write_catalog(live, cdi_pct=115.0)
         import os
         os.utime(live, (live.stat().st_atime, live.stat().st_mtime + 10))
-        comparator._catalog_loaded_at = 0.0
+        comparator._catalog_loaded_at = float("-inf")  # TTL expirado (ver o teste acima)
 
         second = comparator.rank(amount=1_000, holding_months=12, cdi_annual=0.1465)
         assert second[0].cdi_pct == 115.0

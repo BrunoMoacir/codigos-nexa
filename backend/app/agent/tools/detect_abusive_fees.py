@@ -114,7 +114,7 @@ def detect_abusive_fees(user_id: str) -> str:
             "Questione o banco por escrito e exija comprovante da notificação prévia.",
         ]
 
-    lines += ["", "Fonte: análise de transações Pluggy + catálogo FeeType Nexa."]
+    lines += ["", "Fonte: análise de transações Pluggy + catálogo FeeType HIVE."]
     return com_procedencia(
         "\n".join(lines),
         fontes=report.data_sources,

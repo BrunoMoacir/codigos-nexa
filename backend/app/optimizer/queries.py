@@ -1,5 +1,5 @@
 # app/db/queries/optimizer_queries.py
-# Queries PostgreSQL/SQLAlchemy para o módulo Nexa Optimizer (F2)
+# Queries PostgreSQL/SQLAlchemy para o módulo HIVE Optimizer (F2)
 # Salva e busca relatórios de otimização de cartões.
 
 from __future__ import annotations

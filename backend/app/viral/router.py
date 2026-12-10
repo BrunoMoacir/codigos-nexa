@@ -39,7 +39,7 @@ def get_savings_card(
     """
     **Cartão de Economia Consolidada (V1)**
 
-    Consolida potencial de economia de 4 módulos Nexa. Todos os valores são
+    Consolida potencial de economia de 4 módulos HIVE. Todos os valores são
     estimativas (potencial_estimado) salvo indicação de `amount_type=actual_fee`.
 
     | Módulo | Fonte |
@@ -54,11 +54,11 @@ def get_savings_card(
 
     if total > 0:
         tagline = (
-            f"A Nexa identificou até {brl(total)} em oportunidades anuais "
+            f"O HIVE identificou até {brl(total)} em oportunidades anuais "
             f"em {months_active} mês(es) de uso. Potencial estimado."
         )
     else:
-        tagline = "Continue usando a Nexa — identificaremos suas oportunidades de economia em breve."
+        tagline = "Continue usando o HIVE — identificaremos suas oportunidades de economia em breve."
 
     logger.info("[viral] savings-card user=%s sources=%d total=%.2f", user_id, len(sources), total)
 
@@ -101,7 +101,7 @@ def get_savings_card_png(
         content=svg,
         media_type="image/svg+xml",
         headers={
-            "Content-Disposition": f'attachment; filename="nexa-savings-{card.user_id[:8]}.svg"',
+            "Content-Disposition": f'attachment; filename="hive-savings-{card.user_id[:8]}.svg"',
             "Cache-Control": "no-store, private",
         },
     )

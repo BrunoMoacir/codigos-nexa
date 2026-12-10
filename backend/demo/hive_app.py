@@ -1,5 +1,5 @@
 """
-demo/hive_app.py — A HIVE inteira, funcionando, numa tela.
+demo/hive_app.py — O HIVE inteiro, funcionando, numa tela.
 
 Este é o app de teste ponta a ponta: as quatro superfícies do produto real
 (Panorama, Oportunidades, Organizar e Chat) sobre os serviços de produção,
@@ -323,7 +323,7 @@ def _campos(ferramenta: F.Ferramenta, prefixo: str) -> dict:
 
 def _selo_de_procedencia(dados: dict) -> str:
     """
-    A linha `[NEXA]` traduzida para a tela.
+    A linha `[HIVE]` traduzida para a tela.
 
     É o que separa "R$ 0,00 medido" de "R$ 0,00 porque o detector não rodou" —
     a distinção que, sem marcador, vira "seu banco não cobra tarifas".
@@ -710,7 +710,7 @@ def _bloco_conta(uid: str) -> None:
         st.caption(f"• `{limite['contador']}` — **{limite['no_seu_plano']}** "
                    f"({limite['descricao']})")
 
-    with st.expander(f"O que a HIVE guarda sobre você — {len(info['inventario_lgpd'])} tabelas (LGPD)"):
+    with st.expander(f"O que o HIVE guarda sobre você — {len(info['inventario_lgpd'])} tabelas (LGPD)"):
         st.caption(
             "`GET /privacy/export` percorre todas elas (art. 18, V) e "
             "`DELETE /privacy/erase` apaga (art. 18, VI) — incluindo os threads do "

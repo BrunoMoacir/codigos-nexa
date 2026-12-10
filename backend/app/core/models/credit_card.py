@@ -27,6 +27,12 @@ class CreditCard(Base):
     available_credit_limit = Column(Float, nullable=True)
     balance_close_date = Column(String, nullable=True)              # data de fechamento da fatura (ISO)
     balance_due_date = Column(String, nullable=True)                # data de vencimento da fatura (ISO)
+    # Nome comercial do produto (Pluggy `marketingName`, ex. "Nubank Ultravioleta")
+    # — é o que distingue Personnalité, Black, Ultravioleta… na tela.
+    marketing_name = Column(String(120), nullable=True)
+    # Cor institucional do banco (Pluggy `connector.primaryColor`), já
+    # validada como "#RRGGBB": vai para o estilo do cartão no app.
+    primary_color = Column(String(7), nullable=True)
     currency = Column(String, nullable=False, default="BRL")
     captured_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 

@@ -1,5 +1,5 @@
 """
-app/negotiator/health_score.py — o Score Nexa do usuário, uma vez só.
+app/negotiator/health_score.py — o Score HIVE do usuário, uma vez só.
 
 O F13 usa o health score em cinco lugares: dois portões de detecção
 (`_MIN_HEALTH_SCORE_FOR_BARGAIN` e o piso de 70 do `HEALTH_SCORE_ALTO`), o
@@ -24,7 +24,7 @@ Consequências medidas:
     `HEALTH_SCORE_ALTO` NUNCA disparou — nem para quem tem 90.
   • `estimated_success_pct = max(40, min(80, score))` valia exatamente 50 em
     todo roteiro de fallback.
-  • O prompt do Claude afirmava "Health Score Nexa: 50/100" e o roteiro de
+  • O prompt do Claude afirmava "Health Score HIVE: 50/100" e o roteiro de
     emergência mandava o usuário dizer ao gerente "meu score é 50/100 — perfil
     de baixo risco".
   • `_compute_confidence` somava um `score_factor` constante de 0,15.
@@ -63,7 +63,7 @@ def score_nexa(transactions_df) -> Optional[int]:
     """
     try:
         if transactions_df is None or transactions_df.is_empty():
-            logger.warning("[F13] Score Nexa indisponível: sem transações.")
+            logger.warning("[F13] Score HIVE indisponível: sem transações.")
             return None
 
         from app.forecast.etl.profiles import UserProfileAnalyzer
@@ -73,7 +73,7 @@ def score_nexa(transactions_df) -> Optional[int]:
         )
         return int(profile.financial_health_score)
     except Exception as exc:
-        logger.warning("[F13] Score Nexa indisponível: %s", exc)
+        logger.warning("[F13] Score HIVE indisponível: %s", exc)
         return None
 
 

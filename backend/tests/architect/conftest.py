@@ -1,7 +1,7 @@
 """
 tests/architect/conftest.py - Fixtures compartilhadas para toda a suíte da F3
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.0
 
 COMO USAR:

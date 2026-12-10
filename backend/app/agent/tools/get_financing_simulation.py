@@ -8,7 +8,7 @@ Use SEMPRE que o usuário perguntar sobre:
 - Comprar um imóvel, carro, reforma ou qualquer bem de alto valor
 - Financiamento bancário: parcelas, juros, prazo
 - Se vale mais a pena financiar, poupar ou fazer consórcio
-- Simulações de conquistas financeiras (F3 — Nexa Architect)
+- Simulações de conquistas financeiras (F3 — HIVE Architect)
 """
 from langchain_core.tools import tool
 from typing import Optional

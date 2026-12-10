@@ -51,7 +51,7 @@ def build_hive_score_export(
             for point in history.history
         ],
         disclaimer=(
-            "Score educacional baseado nos dados disponíveis na Nexa. "
+            "Score educacional baseado nos dados disponíveis no HIVE. "
             "Não constitui classificação de crédito nem recomendação financeira."
         ),
     )

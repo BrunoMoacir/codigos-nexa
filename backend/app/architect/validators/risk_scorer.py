@@ -1,7 +1,7 @@
 """
 app/architect/validators/risk_scorer.py - Scoring multidimensional de tolerância a risco
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 2.3.0
 
 Componentes implementados (6 de 6):

@@ -39,6 +39,7 @@ from app.notifications.notifier import (
     GoalProgressInput,
     LifeEventInput,
 )
+from app.notifications.feed_card import card_do_feed
 from app.notifications.relevance_filter import NotificationRelevanceFilter
 from app.notifications.state_store import NotificationStateStore
 
@@ -145,14 +146,7 @@ def get_notifications(
                     history_df=transactions_df,
                     income_profile=income_profile,
                 )
-                for a in anomalies[:5]:
-                    ctx.anomalies.append(AnomalyInput(
-                        merchant=getattr(a, "merchant", a.anomaly_type),
-                        amount=getattr(a, "amount", 0.0),
-                        factor=getattr(a, "sigma_distance", getattr(a, "factor", 2.0)),
-                        anomaly_type=a.anomaly_type,
-                        description=a.description,
-                    ))
+                ctx.anomalies.extend(anomalias_para_notificar(anomalies))
 
         # ── 5. Eventos de vida ─────────────────────────────────────
         try:
@@ -307,6 +301,9 @@ def get_notifications(
             "created_at": item.get("generated_at"),
             "action_route": _ROTA_DA_ACAO.get(n.type),
             "seen": fp in ja_vistas,
+            # Valor, período, contexto e selo do card do feed — e quanto entra
+            # no "Identificado" do cabeçalho. Ver app/notifications/feed_card.py.
+            "feed": card_do_feed(n).to_dict(),
         })
         itens.append(item)
 
@@ -316,6 +313,30 @@ def get_notifications(
         "by_priority":   by_priority,
         "notifications": itens,
     }
+
+
+def anomalias_para_notificar(anomalies: list, limite: int = 5) -> list[AnomalyInput]:
+    """
+    Anomalias do detector → entrada do gerador de notificações.
+
+    `Anomaly` não tem `merchant`, `amount` nem `factor`. Os getattr de antes
+    caíam no padrão: o nome do tipo no lugar do estabelecimento, R$ 0 e fator
+    2.0, que o filtro de relevância (mínimo 2.5) descartava sempre. Pico de
+    frequência conta compras, não reais, e fica só no /alerts.
+    """
+    from app.forecast.etl.spending_anomaly_detector import AnomalyType
+
+    monetarias = [a for a in anomalies if a.anomaly_type != AnomalyType.FREQUENCY_SPIKE]
+    return [
+        AnomalyInput(
+            merchant=a.rotulo or a.anomaly_type.value,
+            amount=a.actual_value,
+            factor=a.deviation_factor,
+            anomaly_type=a.anomaly_type.value,
+            description=a.description,
+        )
+        for a in monetarias[:limite]
+    ]
 
 
 # Tela do app onde o usuário age sobre cada tipo de card.

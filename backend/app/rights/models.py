@@ -17,7 +17,7 @@ from pydantic import BaseModel
 RightsCategory = Literal["svr_bacen", "fgts", "pis_pasep", "ir_restituicao"]
 Confidence = Literal["high", "medium", "low", "unknown"]
 
-# Como a Nexa consegue verificar cada fonte:
+# Como o HIVE consegue verificar cada fonte:
 #   assisted_real   — consulta real na API pública oficial, com o usuário
 #                     resolvendo o captcha oficial dentro do app (SVR)
 #   authorized_real — consulta real via API oficial mediante autorização do

@@ -1,7 +1,7 @@
 # backend/app/cashflow/projector.py
 
 """
-Projetor de Fluxo de Caixa - MOTOR EVENT-DRIVEN DA NEXA
+Projetor de Fluxo de Caixa - MOTOR EVENT-DRIVEN DO HIVE
 
 RESPONSABILIDADE:
     Simular o fluxo financeiro diário futuro do usuário a partir de eventos financeiros explícitos.

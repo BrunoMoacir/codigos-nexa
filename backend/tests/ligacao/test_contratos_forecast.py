@@ -151,6 +151,39 @@ class TestResumoDoExtrato:
         assert d["data_as_of"] == "2026-03-10"
         assert d["period"] == {"start": "2026-02-01", "end": "2026-03-10"}
 
+    def test_investimento_e_fatura_duplicada_nao_sao_gasto(self):
+        """A aplicação e a fatura paga (com as compras do cartão no extrato) inflavam o gasto."""
+        from types import SimpleNamespace
+
+        from app.forecast.router_transactions import router
+
+        extra = pl.DataFrame({
+            "transaction_id": ["t6", "t7", "t8", "t9"],
+            "date": [date(2026, 3, 8), date(2026, 3, 9), date(2026, 3, 9), date(2026, 2, 20)],
+            "amount": [-1200.0, -400.0, 300.0, -400.0],
+            "description": ["aplicacao cdb", "pagamento fatura cartao", "resgate cdb", "loja"],
+            "category": ["Investimentos", "Outros", "Investimentos", "Compras"],
+            "account_id": ["cc", "cc", "cc", "cartao-1"],
+        })
+        extrato = pl.concat(
+            [_extrato().with_columns(pl.lit("cc").alias("account_id")), extra],
+            how="diagonal",
+        )
+        u = f"resumo-{uuid.uuid4().hex[:8]}"
+        with patch("app.core.db.queries.get_transactions_for_user", return_value=extrato), \
+                patch("app.core.db.cards.get_cards", return_value=[SimpleNamespace(account_id="cartao-1")]):
+            d = _cliente(router, u).get(f"/transactions/{u}/summary").json()
+
+        assert d["totals"]["income"] == 6000.0  # o resgate não é receita
+        assert d["totals"]["expenses"] == 1370.0  # 970 + a compra no cartão; sem aplicação e sem fatura
+        assert d["totals"]["invested"] == 900.0  # 1.200 aplicados − 300 resgatados
+        assert d["totals"]["net"] == 4630.0
+        marco = next(m for m in d["months"] if m["month"] == "2026-03")
+        assert marco["expenses"] == 70.0 and marco["invested"] == 900.0
+        categorias = {c["category"] for c in d["by_category"]}
+        assert "Investimentos" not in categorias and "Outros" not in categorias
+        assert sum(c["pct"] for c in d["by_category"]) == pytest.approx(100.0, abs=0.2)
+
 
 # ── /safe-to-spend e widget: fonte única ──────────────────────────────────
 

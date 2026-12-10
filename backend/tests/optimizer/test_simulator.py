@@ -1,7 +1,7 @@
 from datetime import date
 # tests/optimizer/test_simulator.py
 # Testes unitários para CardSimulator
-# Passo 2.3 — Funcionalidade 2: Nexa Optimizer
+# Passo 2.3 — Funcionalidade 2: HIVE Optimizer
 
 import pytest
 from app.optimizer.simulator import CardSimulator

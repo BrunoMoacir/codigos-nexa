@@ -1,7 +1,7 @@
 """
 app/architect/calculators/investment.py - Calculadora de Investimento/Poupança
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 2.0.0
 
 Funções:

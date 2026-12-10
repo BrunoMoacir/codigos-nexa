@@ -16,6 +16,19 @@ const SlotLetter: React.FC<{ char: string; delay: number }> = ({ char, delay }) 
     const outer = outerRef.current;
     const track = trackRef.current;
     if (!outer || !track) return;
+    // A coluna assume a largura do símbolo mais largo que passa por ela ("%"
+    // na Anton é bem mais largo que "I") e o logo ficava "H  I  V  E". Fixa a
+    // largura na letra final — de novo quando a fonte terminar de carregar.
+    const ajustarLargura = () => {
+      const final = track.lastElementChild;
+      if (!final || typeof document.createRange !== 'function') return;
+      const faixa = document.createRange();
+      faixa.selectNodeContents(final);
+      const largura = typeof faixa.getBoundingClientRect === 'function' ? faixa.getBoundingClientRect().width : 0;
+      if (largura > 0) outer.style.width = `${Math.ceil(largura)}px`;
+    };
+    ajustarLargura();
+    document.fonts?.ready.then(ajustarLargura).catch(() => {});
     // Começa invisible — nenhum char fica estático antes do spin
     outer.style.opacity = '0';
     const tid = setTimeout(() => {
@@ -44,7 +57,14 @@ const SlotLetter: React.FC<{ char: string; delay: number }> = ({ char, delay }) 
   );
 };
 
-// ─── Canvas de Colmeia — ponto quente fixo no canto, sem depender do mouse ───
+// ─── Canvas de Colmeia — a tela começa toda preta; por onde o mouse passa a
+// colmeia vai aparecendo em degradê e em camadas, e apaga devagar depois:
+//   1. brilho dourado difuso sob o cursor;
+//   2. contorno dos favos — aparece primeiro, já na borda do degradê;
+//   3. preenchimento dourado — do meio do degradê para dentro;
+//   4. núcleo — contorno forte, favos um pouco maiores e afastados do cursor.
+// A marca d'água e o anel (.lp-camadas) são revelados pelo mesmo cursor, via
+// as variáveis --hive-mx/--hive-my que este componente atualiza. ───
 const HoneycombCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rafRef = useRef<number | undefined>(undefined);
@@ -57,20 +77,33 @@ const HoneycombCanvas: React.FC = () => {
     const SIZE = 28;
     const GAP = 1.5;
     const SQRT3 = Math.sqrt(3);
-    const GLOW_R = 380;
+    const R_REVELA = 300;  // raio do degradê que revela a colmeia
+    const R_EMPURRA = 120; // raio do núcleo que afasta os favos
+    const PUSH = 9;        // deslocamento máximo de um favo, em px
+    const APAGA = 0.985;   // por quadro (~60/s): o rastro some em ~1,5 s
+    // Quem pediu menos movimento no sistema vê a revelação, sem deslocamento.
+    const semMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-    type Hex = { cx: number; cy: number; phase: number };
+    type Hex = { cx: number; cy: number; phase: number; energia: number; ox: number; oy: number };
     let hexes: Hex[] = [];
-    let hotspot = { x: 0, y: 0 };
+    let mouse: { x: number; y: number } | null = null;
+    const raiz = document.documentElement;
 
-    const resize = () => {
-      canvas.width = window.innerWidth * DPR;
-      canvas.height = window.innerHeight * DPR;
-      ctx.scale(DPR, DPR);
-      // Canto inferior direito — fixo, não segue o cursor.
-      hotspot = { x: window.innerWidth * 0.88, y: window.innerHeight * 0.92 };
-      build();
+    // O canvas fica atrás do conteúdo (pointer-events: none), então o cursor
+    // é lido na janela — funciona mesmo com o card de login por cima.
+    const onMove = (e: PointerEvent) => {
+      mouse = { x: e.clientX, y: e.clientY };
+      raiz.style.setProperty('--hive-mx', `${e.clientX}px`);
+      raiz.style.setProperty('--hive-my', `${e.clientY}px`);
+      raiz.dataset.hiveMouse = '1';
     };
+    const onLeave = () => {
+      mouse = null;
+      delete raiz.dataset.hiveMouse; // as camadas da marca d'água apagam por transição
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    raiz.addEventListener('mouseleave', onLeave);
+    window.addEventListener('blur', onLeave);
 
     const build = () => {
       hexes = [];
@@ -84,9 +117,17 @@ const HoneycombCanvas: React.FC = () => {
             cx: c * cw + SIZE,
             cy: r * rh + (c % 2 !== 0 ? rh / 2 : 0) + SIZE,
             phase: Math.random() * Math.PI * 2,
+            energia: 0, ox: 0, oy: 0,
           });
         }
       }
+    };
+
+    const resize = () => {
+      canvas.width = window.innerWidth * DPR;
+      canvas.height = window.innerHeight * DPR;
+      ctx.scale(DPR, DPR);
+      build();
     };
 
     resize();
@@ -108,32 +149,57 @@ const HoneycombCanvas: React.FC = () => {
 
     const frame = (now: number) => {
       const t = (now - t0) / 1000;
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      ctx.clearRect(0, 0, W, H);
 
-      // O ponto quente pulsa bem devagar sozinho — nunca reage a mouse/clique.
-      const pulse = 0.75 + Math.sin(t * 0.3) * 0.25;
+      // Camada 1 — brilho difuso sob o cursor, por baixo dos favos.
+      if (mouse) {
+        const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, R_REVELA * 1.25);
+        g.addColorStop(0, 'rgba(212,168,32,0.10)');
+        g.addColorStop(0.45, 'rgba(212,168,32,0.035)');
+        g.addColorStop(1, 'rgba(212,168,32,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       for (const h of hexes) {
-        const dist = Math.hypot(h.cx - hotspot.x, h.cy - hotspot.y);
-        const glow = Math.max(0, 1 - dist / GLOW_R) * pulse;
+        let alvo = 0, px = 0, py = 0;
+        if (mouse) {
+          const dx = h.cx - mouse.x;
+          const dy = h.cy - mouse.y;
+          const d = Math.hypot(dx, dy);
+          if (d < R_REVELA) {
+            const k = 1 - d / R_REVELA;
+            alvo = k * k * (3 - 2 * k); // smoothstep: borda do degradê bem suave
+            if (!semMovimento && d < R_EMPURRA && d > 0.001) {
+              const f = (1 - d / R_EMPURRA) ** 2;
+              px = (dx / d) * PUSH * f;
+              py = (dy / d) * PUSH * f;
+            }
+          }
+        }
+        // Acende rápido e apaga devagar: é o rastro que "vai aparecendo".
+        h.energia = alvo > h.energia ? h.energia + (alvo - h.energia) * 0.35 : h.energia * APAGA;
+        h.ox += (px - h.ox) * 0.14;
+        h.oy += (py - h.oy) * 0.14;
 
-        const breathe = Math.sin(t * 0.65 + h.phase) * 0.5 + 0.5;
-        const baseA = 0.03 + breathe * 0.035;
-        const s = SIZE - GAP * 0.5;
+        const e = h.energia;
+        if (e < 0.012) continue; // apagado: ali o fundo continua preto
 
-        drawHex(h.cx, h.cy, s);
-        if (glow > 0.02) {
-          ctx.fillStyle = `rgba(212,168,32,${glow * 0.28})`;
-          ctx.fill();
-          drawHex(h.cx, h.cy, s);
-          ctx.strokeStyle = `rgba(212,168,32,${0.08 + glow * 0.85})`;
-          ctx.lineWidth = glow > 0.15 ? 1.4 : 0.85;
-          ctx.stroke();
-        } else {
-          // Sem contorno — escuros, mas um pouco mais claros que o fundo puro.
-          ctx.fillStyle = `rgba(52,44,34,${baseA})`;
+        const cintila = 0.85 + 0.15 * Math.sin(t * 1.4 + h.phase);
+        const s = (SIZE - GAP * 0.5) * (1 + Math.max(0, e - 0.7) * 0.12);
+        drawHex(h.cx + h.ox, h.cy + h.oy, s);
+
+        // Camada 3 — preenchimento dourado, do meio do degradê para dentro.
+        if (e > 0.3) {
+          ctx.fillStyle = `rgba(212,168,32,${(e - 0.3) * 0.32 * cintila})`;
           ctx.fill();
         }
+        // Camadas 2 e 4 — contorno: fraco na borda, forte e mais grosso no núcleo.
+        ctx.strokeStyle = `rgba(212,168,32,${Math.min(1, e * 0.55 + Math.max(0, e - 0.65) * 1.2) * cintila})`;
+        ctx.lineWidth = e > 0.65 ? 1.5 : 0.9;
+        ctx.stroke();
       }
 
       rafRef.current = requestAnimationFrame(frame);
@@ -143,6 +209,12 @@ const HoneycombCanvas: React.FC = () => {
 
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onMove);
+      raiz.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('blur', onLeave);
+      raiz.style.removeProperty('--hive-mx');
+      raiz.style.removeProperty('--hive-my');
+      delete raiz.dataset.hiveMouse;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, []);
@@ -156,27 +228,22 @@ const HoneycombCanvas: React.FC = () => {
 };
 
 // ─── CSS ─────────────────────────────────────────────────────────────────────
+/* Identidade Dossiê (tokens em styles/globals.css). O fundo fica como
+   estava — a colmeia revelada pelo mouse, a marca d'água e o anel em
+   camadas; o que muda é a frente: títulos em Anton, o formulário numa ficha
+   de papel com sombra dura, campos retos e rótulos em monoespaçada. */
 const css = `
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   .lp-root {
-    font-family: 'Satoshi', system-ui, sans-serif;
+    font-family: var(--f-texto);
     min-height: 100vh;
-    background: #0C0A08;
-    color: #F3EFEA;
+    background: #000;
+    color: var(--ds-papel);
     position: relative;
     overflow: hidden;
   }
 
-  /* ── Shimmer animation ── */
-  @keyframes shimmer {
-    0%   { background-position: 200% center; }
-    100% { background-position: -200% center; }
-  }
-  @keyframes scramble-cursor {
-    0%,100% { opacity: 1; }
-    50%      { opacity: 0; }
-  }
   @keyframes lp-fadeUp {
     from { opacity: 0; transform: translateY(22px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -186,16 +253,28 @@ const css = `
     50%      { opacity: 0.07; transform: translate(-50%,-50%) scale(1.06); }
   }
 
-  /* ── Marca d'água HIVE enorme — une as duas colunas ── */
+  /* ── Camadas reveladas pelo cursor (marca d'água + anel) ──
+     Começam invisíveis; a máscara radial segue o mouse (--hive-mx/--hive-my,
+     atualizadas pelo HoneycombCanvas) e some por transição quando ele sai. */
+  .lp-camadas {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    opacity: 0; transition: opacity 1.4s ease;
+    -webkit-mask-image: radial-gradient(circle 420px at var(--hive-mx, 50%) var(--hive-my, 50%), #000 0%, rgba(0,0,0,0.35) 45%, transparent 100%);
+    mask-image: radial-gradient(circle 420px at var(--hive-mx, 50%) var(--hive-my, 50%), #000 0%, rgba(0,0,0,0.35) 45%, transparent 100%);
+  }
+  html[data-hive-mouse] .lp-camadas { opacity: 1; transition-duration: 0.5s; }
+
+  /* Marca d'água HIVE enorme, em Anton vazado */
   .lp-wm {
     position: fixed;
     left: 50%; top: 50%;
     transform: translate(-50%, -50%);
-    font-size: min(52vw, 520px);
-    font-weight: 900;
-    letter-spacing: -0.06em;
+    font-family: var(--f-titulo);
+    font-size: min(56vw, 600px);
+    font-weight: 400;
+    letter-spacing: 0.02em;
     color: transparent;
-    -webkit-text-stroke: 1px rgba(212,168,32,0.04);
+    -webkit-text-stroke: 1px rgba(212,168,32,0.18);
     pointer-events: none;
     z-index: 0;
     user-select: none;
@@ -203,7 +282,7 @@ const css = `
     white-space: nowrap;
   }
 
-  /* ── Anel pulsante atrás do form ── */
+  /* Anel pulsante atrás do formulário */
   .lp-ring {
     position: fixed;
     width: 520px; height: 520px;
@@ -237,34 +316,6 @@ const css = `
     margin: 0 auto;
   }
 
-  /* Linha vertical de conexão entre os dois lados */
-  .lp-divider {
-    position: absolute;
-    left: calc(50% + 20px);
-    top: 12%;
-    height: 76%;
-    width: 1px;
-    background: linear-gradient(to bottom,
-      transparent 0%,
-      rgba(212,168,32,0.2) 25%,
-      rgba(212,168,32,0.2) 75%,
-      transparent 100%
-    );
-    z-index: 2;
-    pointer-events: none;
-  }
-  /* Nó dourado no meio da linha */
-  .lp-divider::after {
-    content: '';
-    position: absolute;
-    left: 50%; top: 50%;
-    transform: translate(-50%,-50%);
-    width: 5px; height: 5px;
-    border-radius: 50%;
-    background: #D4A820;
-    box-shadow: 0 0 10px rgba(212,168,32,0.6);
-  }
-
   /* ── ESQUERDO ── */
   .lp-left {
     display: flex;
@@ -275,81 +326,51 @@ const css = `
     animation: lp-fadeUp 0.7s cubic-bezier(.16,1,.3,1) both;
   }
 
-  /* Logo com shimmer */
-  .lp-logo {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
+  .lp-logo { display: flex; align-items: center; gap: 14px; }
   .lp-logo-word {
-    font-size: 2.2rem;
-    font-weight: 900;
-    letter-spacing: 0.03em;
-    color: #D4A820;
+    font-family: var(--f-titulo);
+    font-size: 1.9rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ds-papel);
     font-variant-numeric: tabular-nums;
     line-height: 1;
     display: inline-flex;
     align-items: flex-start;
-    gap: 0;
+    gap: 0.06em;
   }
 
   .lp-hero { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 
   .lp-headline {
-    font-size: clamp(3.8rem, 6vw, 6.5rem);
-    font-weight: 900;
-    line-height: 0.9;
-    letter-spacing: -0.05em;
+    font-family: var(--f-titulo);
+    font-size: clamp(3.2rem, 5.6vw, 5.4rem);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
-    color: #F3EFEA;
-    margin-bottom: 32px;
+    color: var(--ds-papel);
+    margin-bottom: 28px;
   }
-
-  /* "FILTRO." com shimmer de ouro */
-  .lp-headline em {
-    font-style: normal;
-    display: block;
-    background: linear-gradient(100deg, #C89010 0%, #F8E060 30%, #D4A820 55%, #F8E060 78%, #C89010 100%);
-    background-size: 400% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: shimmer 3.5s linear infinite;
-    position: relative;
-    width: fit-content;
-  }
+  /* "FILTRO." em dourado, como "CONTA." no feed */
+  .lp-headline em { font-style: normal; color: var(--ds-ouro); }
 
   .lp-sub {
-    font-size: 0.95rem;
-    font-weight: 400;
-    line-height: 1.8;
-    color: rgba(243,239,234,0.68);
-    max-width: 340px;
-  }
-
-  .lp-tags {
-    display: flex;
-    gap: 8px;
-    margin-top: 28px;
-  }
-  .lp-tag {
-    font-size: 0.63rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: rgba(243,239,234,0.3);
-    border: 1px solid rgba(243,239,234,0.1);
-    border-radius: 20px;
-    padding: 4px 10px;
+    font-family: var(--f-mono);
+    font-size: 0.84rem;
+    line-height: 1.75;
+    color: var(--ds-cinza);
+    max-width: 380px;
   }
 
   .lp-footer {
-    font-size: 0.72rem;
-    color: rgba(243,239,234,0.48);
+    font-family: var(--f-mono);
+    font-size: 0.68rem;
+    color: var(--ds-cinza);
     letter-spacing: 0.04em;
   }
 
-  /* ── DIREITO ── */
+  /* ── DIREITO — o acesso: painel escuro, fio fino, um botão dourado ── */
   .lp-right {
     display: flex;
     flex-direction: column;
@@ -357,170 +378,118 @@ const css = `
     justify-content: center;
     animation: lp-fadeUp 0.7s cubic-bezier(.16,1,.3,1) 0.12s both;
   }
-  .lp-right-inner {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .lp-help-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 10px;
-  }
+  .lp-right-inner { width: 100%; display: flex; flex-direction: column; align-items: stretch; }
+  .lp-help-row { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 
   .lp-card {
     width: 100%;
-    background: rgba(16, 13, 9, 0.94);
-    border: 1px solid rgba(212,168,32,0.28);
-    border-radius: 20px;
-    padding: 28px 30px 26px;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 0 0 1px rgba(212,168,32,0.06), 0 8px 40px rgba(0,0,0,0.5), 0 0 60px rgba(212,168,32,0.04);
-  }
-  /* Linha dourada topo — mais visível */
-  .lp-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 8%; right: 8%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(212,168,32,0.85), transparent);
-    border-radius: 0 0 2px 2px;
+    background: rgba(0,0,0,0.88);
+    border: 1px solid rgba(237,230,214,0.14);
+    padding: 32px 30px 26px;
   }
 
   .lp-card-title {
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: #F3EFEA;
-    letter-spacing: -0.025em;
-    margin-bottom: 4px;
-  }
-  .lp-card-sub {
-    font-size: 0.78rem;
-    color: rgba(243,239,234,0.45);
-    margin-bottom: 18px;
+    font-family: var(--f-titulo);
+    font-size: 1.4rem;
     font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--ds-papel);
+    margin-bottom: 8px;
   }
+  .lp-card-sub { font-family: var(--f-mono); font-size: 0.72rem; color: var(--ds-cinza); margin-bottom: 26px; }
 
-  .lp-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+  .lp-fields { display: flex; flex-direction: column; gap: 18px; margin-bottom: 26px; }
   .lp-field-label {
     display: block;
-    font-size: 0.65rem;
-    font-weight: 700;
+    font-family: var(--f-mono);
+    font-size: 0.64rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: rgba(243,239,234,0.5);
-    margin-bottom: 7px;
+    color: var(--ds-cinza);
+    margin-bottom: 8px;
   }
   .lp-input {
     width: 100%;
-    padding: 12px 16px;
-    background: rgba(243,239,234,0.04);
-    color: #F3EFEA;
-    border: 1px solid rgba(243,239,234,0.1);
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 0.9rem;
+    padding: 12px 14px;
+    background: transparent;
+    color: var(--ds-papel);
+    border: 1px solid rgba(237,230,214,0.22);
+    border-radius: 0;
+    font-family: var(--f-mono);
+    font-size: 0.86rem;
     outline: none;
-    transition: border-color 0.15s, background 0.15s;
+    transition: border-color 0.15s;
   }
-  .lp-input::placeholder { color: rgba(243,239,234,0.25); }
-  .lp-input:focus { border-color: rgba(212,168,32,0.5); background: rgba(212,168,32,0.03); }
-  .lp-input.err { border-color: rgba(240,122,100,0.55); background: rgba(240,122,100,0.04); }
-  /* Navegador pinta autofill de branco por padrão — força manter o escuro */
+  .lp-input::placeholder { color: rgba(168,160,145,0.7); }
+  .lp-input:focus { border-color: var(--ds-ouro); }
+  .lp-input.err { border-color: #F07A64; }
+  /* Autofill do navegador pintava o campo de branco/azul — fica no preto */
   .lp-input:-webkit-autofill,
   .lp-input:-webkit-autofill:hover,
   .lp-input:-webkit-autofill:focus,
   .lp-input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 100px #171310 inset !important;
-    -webkit-text-fill-color: #F3EFEA !important;
-    caret-color: #F3EFEA;
+    -webkit-box-shadow: 0 0 0 100px #0B0A08 inset !important;
+    -webkit-text-fill-color: var(--ds-papel) !important;
+    caret-color: var(--ds-papel);
     transition: background-color 9999s ease-in-out 0s;
   }
-  .lp-field-err {
-    font-size: 0.7rem;
-    color: #F07A64;
-    margin-top: 5px;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .lp-field-err::before { content: none; }
+  .lp-field-err { font-family: var(--f-mono); font-size: 0.66rem; color: #F07A64; margin-top: 6px; }
 
   .lp-btn {
     width: 100%;
     padding: 14px;
-    background: linear-gradient(135deg, #C89010, #D4A820, #E8C030);
-    background-size: 200% auto;
-    color: #0A0800;
+    background: var(--ds-ouro);
+    color: var(--ds-preto);
     border: none;
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 900;
+    border-radius: 0;
+    font-family: var(--f-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: background-position 0.3s, transform 0.12s, box-shadow 0.2s;
-    margin-bottom: 14px;
-    box-shadow: 0 4px 20px rgba(212,168,32,0.2);
+    transition: opacity 0.15s;
   }
-  .lp-btn:hover:not(:disabled) {
-    background-position: right center;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 28px rgba(212,168,32,0.35);
-  }
-  .lp-btn:active:not(:disabled) { transform: translateY(0); }
-  .lp-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .lp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .lp-btn:focus-visible, .lp-btn-register:focus-visible, .lp-help-link:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 3px; }
 
-  .lp-note {
-    text-align: center;
-    font-size: 0.75rem;
-    color: rgba(243,239,234,0.45);
-    line-height: 1.65;
-  }
-  .lp-separator { height: 1px; background: rgba(243,239,234,0.07); margin: 18px 0; }
+  .lp-separator { border-top: 1px solid rgba(237,230,214,0.1); margin: 22px 0 16px; }
 
   .lp-help-link {
-    font-size: 0.82rem;
-    color: rgba(243,239,234,0.7);
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    color: var(--ds-cinza);
     text-decoration: none;
-    font-weight: 600;
     transition: color 0.15s;
     white-space: nowrap;
   }
-  .lp-help-link:hover { color: #D4A820; }
 
   .lp-btn-register {
     display: block;
-    width: 100%;
-    padding: 13px;
-    background: transparent;
-    color: #D4A820;
-    border: 1px solid rgba(212,168,32,0.22);
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
     text-align: center;
+    font-family: var(--f-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    color: var(--ds-papel);
     text-decoration: none;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
+    transition: color 0.15s;
   }
-  .lp-btn-register:hover {
-    border-color: rgba(212,168,32,0.5);
-    background: rgba(212,168,32,0.06);
+
+  @media (hover: hover) {
+    .lp-btn:hover:not(:disabled) { opacity: 0.88; }
+    .lp-help-link:hover, .lp-btn-register:hover { color: var(--ds-ouro); }
   }
 
   @media (max-width: 860px) {
-    .lp-layout { grid-template-columns: 1fr; padding: 36px 24px 48px; gap: 44px; max-width: none; }
+    .lp-layout { grid-template-columns: 1fr; padding: 36px 20px 48px; gap: 40px; max-width: none; }
     .lp-left { min-height: auto; padding-right: 0; gap: 28px; justify-content: flex-start; }
-    .lp-divider, .lp-ring { display: none; }
-    .lp-headline { font-size: clamp(3rem, 12vw, 4.2rem); }
+    .lp-ring { display: none; }
+    .lp-headline { font-size: clamp(2.8rem, 13vw, 4rem); }
+    .lp-card { padding: 26px 22px 22px; }
     .lp-right { justify-content: stretch; }
+    .lp-help-row { justify-content: flex-start; }
   }
 `;
 
@@ -585,8 +554,10 @@ export const LoginPage: React.FC = () => {
       <div className="lp-root">
         <HoneycombCanvas />
 
-        <div className="lp-wm" aria-hidden="true">HIVE</div>
-        <div className="lp-ring" aria-hidden="true" />
+        <div className="lp-camadas" aria-hidden="true">
+          <div className="lp-wm">HIVE</div>
+          <div className="lp-ring" />
+        </div>
 
         <div className="lp-layout">
           {/* ── ESQUERDO ── */}
@@ -626,14 +597,15 @@ export const LoginPage: React.FC = () => {
                 <a href="/contact" className="lp-help-link">Precisa de ajuda?</a>
               </div>
               <div className="lp-card">
-                <div className="lp-card-title">Acesso ao painel</div>
+                <h2 className="lp-card-title">Acesso ao painel</h2>
                 <div className="lp-card-sub">Entre com seus dados para continuar.</div>
 
                 <form onSubmit={handleLogin}>
                   <div className="lp-fields">
                     <div>
-                      <label className="lp-field-label">E-mail</label>
+                      <label className="lp-field-label" htmlFor="lp-email">E-mail</label>
                       <input
+                        id="lp-email"
                         className={`lp-input${errs.email ? ' err' : ''}`}
                         type="email" placeholder="seu@email.com"
                         value={loginEmail}
@@ -643,8 +615,9 @@ export const LoginPage: React.FC = () => {
                       {errs.email && <div className="lp-field-err">Preencha o e-mail</div>}
                     </div>
                     <div>
-                      <label className="lp-field-label">Senha</label>
+                      <label className="lp-field-label" htmlFor="lp-senha">Senha</label>
                       <input
+                        id="lp-senha"
                         className={`lp-input${errs.password ? ' err' : ''}`}
                         type="password" placeholder="••••••••"
                         value={loginPassword}
@@ -660,7 +633,7 @@ export const LoginPage: React.FC = () => {
                 </form>
 
                 <div className="lp-separator" />
-                <Link to="/register" className="lp-btn-register">Criar uma conta</Link>
+                <Link to="/register" className="lp-btn-register">Criar uma conta →</Link>
               </div>
             </div>
           </div>

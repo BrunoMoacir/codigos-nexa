@@ -1,7 +1,7 @@
 """
 app/architect/connectors/real_estate.py - Conector de Dados Imobiliários (FipeZAP/IBGE)
 
-Feature: F3 - Nexa Architect (F3.5 — Leverage Strategy)
+Feature: F3 - HIVE Architect (F3.5 — Leverage Strategy)
 Version: 1.0.0
 
 Responsabilidade:

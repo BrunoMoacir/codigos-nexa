@@ -1,6 +1,6 @@
 # tests/optimizer/test_profiler.py
 # Testes unitários para ConsumptionProfiler (profiler.py)
-# Passo 2.2 — Funcionalidade 2: Nexa Optimizer
+# Passo 2.2 — Funcionalidade 2: HIVE Optimizer
 
 import pytest
 import polars as pl

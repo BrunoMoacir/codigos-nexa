@@ -12,7 +12,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 logger.info("=" * 60)
-logger.info("🚀 NEXA API - Minimal Version (Debug)")
+logger.info("🚀 HIVE API - Minimal Version (Debug)")
 logger.info("=" * 60)
 logger.info("📦 Python: %s", sys.version)
 logger.info("🌍 APP_ENV: %s", os.getenv('APP_ENV', 'not set'))
@@ -25,7 +25,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
-    title="Nexa API (Minimal)",
+    title="HIVE API (Minimal)",
     version="0.1.0-debug"
 )
 
@@ -54,7 +54,7 @@ def health():
 def root():
     """Root endpoint"""
     return {
-        "message": "Nexa API is running (minimal version)",
+        "message": "HIVE API is running (minimal version)",
         "docs": "/docs",
         "health": "/health"
     }

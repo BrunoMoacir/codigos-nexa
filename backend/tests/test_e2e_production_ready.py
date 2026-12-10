@@ -62,7 +62,7 @@ async def auth(client: AsyncClient) -> dict:
         "accepted_terms": True,
         "email": GOLDEN_EMAIL,
         "password": GOLDEN_PASSWORD,
-        "full_name": "Nexa Golden User",
+        "full_name": "HIVE Golden User",
     })   # 201 na primeira vez, 400 se já existe — ambos ok
 
     login = await client.post("/api/v1/auth/token", data={
@@ -72,8 +72,8 @@ async def auth(client: AsyncClient) -> dict:
     assert login.status_code == 200, f"Falha no login: {login.text}"
     token = login.json()["access_token"]
 
-    from jose import jwt
-    user_id = jwt.get_unverified_claims(token)["sub"]
+    import jwt
+    user_id = jwt.decode(token, options={"verify_signature": False})["sub"]
 
     return {"headers": {"Authorization": f"Bearer {token}"}, "user_id": user_id}
 

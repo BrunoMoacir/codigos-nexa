@@ -97,7 +97,7 @@ def get_annual_wrapped(user_id: str, year: int = 0) -> str:
         "3. Mova dinheiro parado para LCI/LCA ou Tesouro Selic — cada R$ 1.000 parado "
         "custa ~R$ 8/mês de rendimento não capturado.",
         "",
-        f"Fonte: health_score_history, bank_fee_history, negotiation_history — dados Nexa {target_year}.",
+        f"Fonte: health_score_history, bank_fee_history, negotiation_history — dados HIVE {target_year}.",
     ]
 
     return "\n".join(lines)

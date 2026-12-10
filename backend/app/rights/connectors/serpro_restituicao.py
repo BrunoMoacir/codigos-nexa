@@ -7,8 +7,8 @@ PRÓPRIO contribuinte no Portal e-CAC (Sistema Compartilha Receita Federal).
 
 Fluxo LGPD-nativo:
   1. Usuário autoriza o compartilhamento no e-CAC e recebe um token
-  2. Usuário cola o token na Nexa
-  3. Nexa consulta `GET /Consultar/{token}` e decripta os campos `valor`
+  2. Usuário cola o token no HIVE
+  3. HIVE consulta `GET /Consultar/{token}` e decripta os campos `valor`
      (RSA/ECB/PKCS1Padding com a chave privada do e-CNPJ do contratante)
 
 Ambientes:

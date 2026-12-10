@@ -1,0 +1,109 @@
+/* CartaoVisual — tudo em unidades de contêiner (cqw): 1cqw = 1% da largura do
+   cartão. A mesma arte vale para 240 px ou 360 px de largura. */
+
+.cv-caixa { container-type: inline-size; width: 100%; }
+
+/* Cartão de carteira digital: a cor do emissor inteira, cantos de cartão
+   físico, uma sombra macia e só o essencial escrito. */
+.cv {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586 / 1;               /* proporção ISO/IEC 7810 ID-1 */
+  border-radius: 4.4cqw;
+  padding: 5.2cqw 6cqw 5.4cqw;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  color: var(--cc-texto, #F7F4EF);
+  font-family: var(--f-texto, system-ui, sans-serif);
+  box-shadow: 0 0.2rem 0.5rem rgba(0,0,0,0.25), 0 0.9rem 2rem rgba(0,0,0,0.35);
+  isolation: isolate;
+}
+
+/* Um brilho só, bem leve, para o cartão não parecer um retângulo chapado. */
+.cv::after {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(160deg, rgba(255,255,255,0.10) 0%, transparent 42%);
+  pointer-events: none;
+}
+.cv-claro::after { background: linear-gradient(160deg, rgba(255,255,255,0.35) 0%, transparent 42%); }
+
+/* Linhas premium: o metal escovado continua, mas quase imperceptível. */
+.cv-premium::after {
+  background:
+    linear-gradient(160deg, rgba(255,255,255,0.10) 0%, transparent 42%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 3px);
+}
+
+/* A faixa de cima é o que aparece na pilha: banco + linha | final. */
+.cv-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 4cqw; }
+.cv-emissor { display: flex; flex-direction: column; gap: 0.8cqw; min-width: 0; }
+.cv-banco {
+  font-size: 4.8cqw; font-weight: 600; letter-spacing: -0.005em; line-height: 1.15;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cv-linha { font-size: 2.6cqw; font-weight: 600; letter-spacing: 0.14em; color: var(--cc-suave); }
+.cv-final {
+  font-family: var(--f-mono, ui-monospace, monospace);
+  font-size: 3.6cqw; font-weight: 500; letter-spacing: 0.04em; line-height: 1.6;
+  white-space: nowrap; color: var(--cc-suave); flex-shrink: 0;
+}
+
+.cv-base { display: flex; justify-content: space-between; align-items: flex-end; margin-top: auto; gap: 3cqw; }
+.cv-rodape {
+  font-size: 3.3cqw; font-weight: 500; color: var(--cc-suave);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cv-bandeira { font-size: 4.6cqw; display: flex; align-items: flex-end; flex-shrink: 0; }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   CarteiraDeCartoes — a pilha
+   A altura do cartão é 100cqw / 1,586 = 63,05cqw da largura da pilha. Cada
+   cartão de trás sobe por baixo do seguinte e deixa à vista só a faixa de
+   cima (17cqw — banco e linha inteiros): margem negativa = 63,05 − 17 = 46,05cqw.
+   ───────────────────────────────────────────────────────────────────────── */
+.cw { display: flex; flex-wrap: wrap; gap: 28px 44px; align-items: flex-start; }
+.cw-coluna { flex: 0 1 360px; min-width: 260px; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+
+.cw-pilha { container-type: inline-size; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cw-item { margin-bottom: -46.05cqw; transition: transform 0.18s ease; }
+.cw-item.frente { margin-bottom: 0; }
+.cw-botao {
+  display: block; width: 100%; padding: 0; margin: 0; border: none; background: none;
+  cursor: pointer; text-align: left; border-radius: 4.4cqw; font: inherit; color: inherit;
+}
+.cw-item.frente .cw-botao { cursor: default; }
+.cw-botao:focus-visible { outline: 3px solid var(--ds-ouro, #D4A820); outline-offset: 3px; }
+@media (hover: hover) {
+  .cw-item:not(.frente):hover { transform: translateY(-6px); }
+}
+
+.cw-adicionar {
+  align-self: flex-start; padding: 4px 0; background: none; cursor: pointer;
+  border: none; border-radius: 0;
+  color: var(--ds-cinza, #A8A091); font-family: var(--f-mono, ui-monospace, monospace);
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  transition: border-color 0.15s, color 0.15s;
+}
+.cw-adicionar:focus-visible { outline: 3px solid var(--ds-ouro, #D4A820); outline-offset: 2px; }
+@media (hover: hover) {
+  .cw-adicionar:hover { color: var(--ds-ouro, #D4A820); }
+}
+
+/* Os números do cartão da frente, no extrato do dossiê */
+.cw-detalhe { flex: 1 1 280px; min-width: 0; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
+.cw-nome { font-size: 1.1rem; font-weight: 500; line-height: 1.3; }
+.cw-linhas { margin: 0; display: flex; flex-direction: column; }
+.cw-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(237,230,214,0.08); font-family: var(--f-mono, ui-monospace, monospace); font-size: 0.8rem; }
+.cw-linha dt { color: var(--ds-cinza, #A8A091); min-width: 0; }
+.cw-linha dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cw-uso { height: 3px; background: rgba(237,230,214,0.1); }
+.cw-uso span { display: block; height: 100%; background: var(--ds-ouro, #D4A820); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-item { transition: none; }
+}
+@media (max-width: 600px) {
+  .cw-coluna { flex-basis: 100%; max-width: none; }
+}

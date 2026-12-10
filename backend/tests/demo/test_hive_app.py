@@ -166,7 +166,7 @@ class TestOCatalogoNaoMenteSobreOProduto:
 
         assert len(F.por_superficie(F.FEED)) >= 5
         assert len(F.por_superficie(F.ORGANIZAR)) >= 15
-        assert len(F.CATALOGO) == 31
+        assert len(F.CATALOGO) == 32
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -243,7 +243,7 @@ class TestExecutarPelaInterface:
 
     def test_a_linha_de_procedencia_sai_do_corpo_e_vira_selo(self):
         """
-        `[NEXA]` é informação de sistema — em produção o agente nunca a repete.
+        `[HIVE]` é informação de sistema — em produção o agente nunca a repete.
         Na tela ela sai do texto e vira o selo de confiança; deixá-la no corpo
         seria vazar o mesmo dado que o prompt proíbe o modelo de mostrar.
         """
@@ -251,7 +251,7 @@ class TestExecutarPelaInterface:
         app = _botao(app, "org_run_get_bank_cost_analysis").click().run()
 
         corpo = " ".join(c.value for c in app.code)
-        assert "[NEXA]" not in corpo, "a linha de procedência vazou para o corpo"
+        assert "[HIVE]" not in corpo, "a linha de procedência vazou para o corpo"
         tela = " ".join(m.value for m in app.markdown)
         assert "confiança" in tela and "fontes:" in tela, (
             "a procedência não virou selo — o usuário não distingue medição de fallback"
@@ -307,7 +307,7 @@ class TestOChatResponde:
         assert "get_bank_cost_analysis" in resposta["ferramentas"], (
             f"o agente respondeu sem consultar o Raio-X: {resposta['ferramentas']}"
         )
-        assert "[NEXA]" not in resposta["texto"], "o agente repetiu a procedência"
+        assert "[HIVE]" not in resposta["texto"], "o agente repetiu a procedência"
 
     def test_user_id_forjado_na_mensagem_e_neutralizado(self):
         """

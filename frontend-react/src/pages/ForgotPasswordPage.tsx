@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { forgotPassword } from '../api/auth';
 import { describeError } from '../api/errors';
 import { AuthCard } from '../components/layout/AuthCard';
+import { useAntiRobo } from '../hooks/useAntiRobo';
 
 /**
  * "Esqueci minha senha". O backend tinha o fluxo completo (link de uso único,
@@ -15,6 +16,7 @@ export const ForgotPasswordPage: React.FC = () => {
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [erro, setErro] = useState('');
+  const antiRobo = useAntiRobo('forgot_password');
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,11 +24,12 @@ export const ForgotPasswordPage: React.FC = () => {
     setEnviando(true);
     setErro('');
     try {
-      await forgotPassword(email);
+      await forgotPassword(email, await antiRobo.aguardarToken());
       setEnviado(true);
     } catch (err) {
       setErro(describeError(err, 'Não foi possível enviar agora. Tente de novo.').message);
     } finally {
+      antiRobo.resetar();
       setEnviando(false);
     }
   };
@@ -43,10 +46,11 @@ export const ForgotPasswordPage: React.FC = () => {
         </div>
       ) : (
         <form onSubmit={enviar} noValidate>
-          {erro && <div className="ac-msg erro" role="alert">{erro}</div>}
+          {(erro || antiRobo.erro) && <div className="ac-msg erro" role="alert">{erro || antiRobo.erro}</div>}
           <label className="ac-label" htmlFor="fp-email">E-mail</label>
           <input id="fp-email" className="ac-input" type="email" autoComplete="email"
             value={email} onChange={e => setEmail(e.target.value)} disabled={enviando} autoFocus />
+          {antiRobo.ativo && <div ref={antiRobo.ref} />}
           <button className="ac-btn" type="submit" disabled={enviando}>
             {enviando ? 'Enviando…' : 'Enviar link'}
           </button>

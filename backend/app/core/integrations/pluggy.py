@@ -68,7 +68,7 @@ class PluggyClient:
             "clientUserId": clientUserId,
             "options": {
                 "clientCustomColor": "#6366f1",
-                "clientCustomName": "Nexa Finance"
+                "clientCustomName": "HIVE Finance"
             }
         }
 

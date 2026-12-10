@@ -118,7 +118,7 @@ _SEQUENCIA = count()
 def _tx_pluggy(caso: str, *, dias_atras: int = 3, **overrides: Any) -> dict[str, Any]:
     """
     Transação no formato REAL da Pluggy (camelCase, objetos aninhados,
-    campos que o Nexa nem usa). É esse dict que chega no webhook/sync.
+    campos que o HIVE nem usa). É esse dict que chega no webhook/sync.
 
     'nexaCaso' é marcador do teste — campo desconhecido, que o schema deve
     ignorar e o DLQ deve preservar em raw_data (é assim que rastreamos cada

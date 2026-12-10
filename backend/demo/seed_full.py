@@ -1,6 +1,6 @@
 """
 demo/seed_full.py — Enriquece o banco com o FOOTPRINT COMPLETO de um usuário
-real: tudo que a Nexa armazena de fato para quem usa o app há meses.
+real: tudo que o HIVE armazena de fato para quem usa o app há meses.
 
 Roda DEPOIS de demo.seed (que cria usuário, plano, transações via ETL, metas).
 Aqui adicionamos as demais tabelas de produção:
@@ -331,14 +331,21 @@ def seed_chat(persona) -> int:
         ],
     }.get(persona.user_id, [])
     now = datetime.now(timezone.utc)
+    sessao_demo = f"demo-{persona.user_id}"
     n = 0
     with SessionLocal() as db:
-        db.query(ChatMessage).filter(ChatMessage.user_id == persona.user_id).delete()
+        # Só a conversa de DEMONSTRAÇÃO é recriada. Apagar todo o chat da
+        # persona (como era) levava junto as conversas reais de quem testa o
+        # app com ela — e `python3 -m demo.seed` roda isto mesmo sem --reset.
+        db.query(ChatMessage).filter(
+            ChatMessage.user_id == persona.user_id,
+            ChatMessage.session_id == sessao_demo,
+        ).delete()
         for i, (role, content) in enumerate(convos):
             # numa sessão: o app mostra a conversa da sessão atual, e sem ela
             # estas mensagens nunca apareciam
             msg = ChatMessage(user_id=persona.user_id, role=role, content=content,
-                              session_id=f"demo-{persona.user_id}")
+                              session_id=sessao_demo)
             msg.created_at = now - timedelta(hours=len(convos) - i)
             db.add(msg)
             n += 1

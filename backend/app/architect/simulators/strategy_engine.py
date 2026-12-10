@@ -1,7 +1,7 @@
 """
 app/architect/simulators/strategy_engine.py - Motor de Decisão da F3
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.0
 
 Responsabilidade:
@@ -157,7 +157,7 @@ def _get_investment_rate(
 
 class StrategyEngine:
     """
-    Motor central de decisão do Nexa Architect.
+    Motor central de decisão do HIVE Architect.
 
     Não faz chamadas de rede/banco. Recebe todos os dados necessários
     (request do usuário + taxas de mercado) e processa a matemática pura.

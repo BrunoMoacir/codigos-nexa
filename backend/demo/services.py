@@ -1,5 +1,5 @@
 """
-demo/services.py — Ponte entre o Streamlit e os serviços REAIS da Nexa.
+demo/services.py — Ponte entre o Streamlit e os serviços REAIS do HIVE.
 
 Nada aqui recalcula inteligência: apenas orquestra os componentes de
 produção sobre os dados semeados no banco.

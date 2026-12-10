@@ -1,5 +1,5 @@
 # app/api/v1/routes/pluggy.py
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from typing import Any, List, Optional
@@ -55,6 +55,8 @@ class CardResponse(BaseModel):
     available_credit_limit: Optional[float] = None
     balance_close_date: Optional[str] = None
     balance_due_date: Optional[str] = None
+    marketing_name: Optional[str] = None   # nome comercial do produto (Pluggy marketingName)
+    primary_color: Optional[str] = None    # cor do banco, sempre "#RRGGBB" validado
     currency: str = "BRL"
     captured_at: str
 
@@ -109,7 +111,7 @@ def list_user_connections(
     db: Session = Depends(get_db),
 ) -> dict:
     """
-    As conexões Open Finance que a HIVE tem registradas para o usuário.
+    As conexões Open Finance que o HIVE tem registradas para o usuário.
 
     `GET /items` consulta a Pluggy e responde 503 quando as credenciais não
     estão configuradas — e aí a interface não sabia nem QUAIS bancos o
@@ -117,10 +119,12 @@ def list_user_connections(
     está persistido, e diz se o servidor consegue falar com a Pluggy para
     conectar/sincronizar (`pluggy_configured`).
 
-    A validade do consentimento é ESTIMADA (12 meses a partir da conexão, o
-    teto regulatório) — a conexão não guarda a data informada pela instituição.
+    A validade do consentimento é a informada pela instituição quando a
+    Pluggy já a devolveu (sync, webhook); antes disso, ESTIMADA em 12 meses a
+    partir da conexão, o teto regulatório (`consent_expires_source`).
+    `situacao` diz se os dados continuam chegando (ver estado_conexao).
     """
-    from datetime import timedelta
+    from app.pluggy_sync.estado_conexao import situacao_do_registro
 
     itens = (
         db.query(PluggyItem)
@@ -133,12 +137,18 @@ def list_user_connections(
         criado = item.created_at
         if criado is not None and criado.tzinfo is None:
             criado = criado.replace(tzinfo=timezone.utc)
-        vence = criado + timedelta(days=365) if criado else None
+        estado = situacao_do_registro(item)
         conexoes.append({
             "item_id": item.item_id,
             "connector_name": item.connector_name,
             "connected_at": criado.isoformat() if criado else None,
-            "consent_expires_estimate": vence.date().isoformat() if vence else None,
+            # Nome mantido por compatibilidade: agora é a data real quando conhecida.
+            "consent_expires_estimate": estado.consentimento_ate.isoformat() if estado.consentimento_ate else None,
+            "consent_expires_source": "instituicao" if estado.consentimento_real else "estimativa",
+            "status": item.status,
+            "situacao": estado.situacao,
+            "situacao_texto": estado.texto,
+            "data_until": estado.dados_ate.isoformat() if estado.dados_ate else None,
             "source": _origem_da_conexao(item.item_id, item.connector_name),
         })
     origens = {c["source"] for c in conexoes}
@@ -289,11 +299,15 @@ def save_user_item(
     connector = item.get("connector") if isinstance(item, dict) else None
     nome = request.connector_name or (connector.get("name") if isinstance(connector, dict) else None)
     try:
+        from app.pluggy_sync.estado_conexao import campos_do_item
+
         db.add(PluggyItem(
             id=str(uuid.uuid4()),
             user_id=user_id,
             item_id=request.item_id,
             connector_name=nome,
+            # O item já consultado traz a validade real do consentimento.
+            **campos_do_item(item),
         ))
         db.commit()
         return {"success": True, "message": "Item salvo com sucesso"}
@@ -595,6 +609,8 @@ def list_user_cards(current_user_str: str = Depends(get_current_user)):
             available_credit_limit=c.available_credit_limit,
             balance_close_date=c.balance_close_date,
             balance_due_date=c.balance_due_date,
+            marketing_name=c.marketing_name,
+            primary_color=c.primary_color,
             currency=c.currency,
             captured_at=str(c.captured_at),
         )
@@ -634,10 +650,31 @@ def add_manual_card(payload: ManualCardRequest, current_user_str: str = Depends(
     )
 
 
+def _registrar_estado_do_evento(
+    event: str, item_id: str, user_id: str, db: Session, background_tasks: BackgroundTasks
+) -> None:
+    """Grava o que o evento diz sobre a conexão (erro, revogação, exclusão).
+
+    Antes só os eventos de "dados prontos" faziam algo; erro, MFA pendente e
+    consentimento revogado passavam em branco e o usuário nunca sabia.
+    Exclusão grava direto; os demais consultam o item na Pluggy depois da
+    resposta (o webhook precisa responder rápido).
+    """
+    if not event.startswith("item/"):
+        return
+    from app.pluggy_sync import estado_conexao
+
+    if event == "item/deleted":
+        estado_conexao.registrar_estado(item_id, None, evento=event, user_id=user_id, db=db)
+        return
+    background_tasks.add_task(estado_conexao.buscar_e_registrar, item_id, event)
+
+
 @router.post("/webhook", status_code=status.HTTP_200_OK, summary="Webhook de eventos de item da Pluggy")
 def receive_item_webhook(
     payload: dict[str, Any],
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     """Recebe `item/*` da Pluggy e acorda quem está esperando.
@@ -674,11 +711,13 @@ def receive_item_webhook(
         return {"received": True, "ignored": True, "reason": "item desconhecido"}
 
     if event not in _ITEM_READY_EVENTS:
+        _registrar_estado_do_evento(event, item_id, user_id, db, background_tasks)
         return {"received": True, "event": event, "item_id": item_id, "started_job": False}
 
     # Job em andamento já vai capturar o evento no seu próprio loop.
     active = sync_service.find_active_job(db, user_id)
     if active is not None:
+        _registrar_estado_do_evento(event, item_id, user_id, db, background_tasks)
         return {
             "received": True,
             "event": event,
@@ -688,8 +727,10 @@ def receive_item_webhook(
         }
 
     if not settings.PLUGGY_AUTOSYNC_ON_WEBHOOK:
+        _registrar_estado_do_evento(event, item_id, user_id, db, background_tasks)
         return {"received": True, "event": event, "item_id": item_id, "started_job": False}
 
+    # O sync do job consulta o item e grava o estado (runner.sync_item_transactions).
     job = sync_service.create_job(db, user_id, [item_id])
     sync_service.start_job(job.id, user_id)
     logger.info("[PluggyWebhook] %s em %s → job %s iniciado", event, item_id, job.id)

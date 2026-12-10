@@ -128,3 +128,24 @@ def _cache_limpo_por_teste():
     _limpar()
     yield
     _limpar()
+
+
+@pytest.fixture(autouse=True)
+def _rls_sem_usuario_herdado():
+    """
+    Cada teste começa sem usuário de RLS no contexto (app/core/rls.py).
+
+    O usuário vive num ContextVar. Requisições pelo TestClient rodam em outra
+    thread, com cópia do contexto, e não vazam — mas um teste que chame
+    `get_current_user` direto, na thread do pytest, deixaria o valor para os
+    seguintes, e o setup deles passaria a enxergar só as linhas daquele
+    usuário.
+    """
+    try:
+        from app.core import rls
+    except Exception:
+        yield
+        return
+    token = rls._usuario.set(None)
+    yield
+    rls._usuario.reset(token)

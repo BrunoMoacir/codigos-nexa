@@ -63,6 +63,11 @@ def db_factory(tmp_path, monkeypatch):
     # O job roda em outra thread e os esperadores releem fora do request:
     # ambos usam o SessionLocal do módulo, não a sessão do Depends.
     monkeypatch.setattr(sync_service, "SessionLocal", factory)
+    # O estado da conexão (estado_conexao) abre sessão própria pelo módulo
+    # de banco: no SQLite do teste, nunca no Postgres de desenvolvimento.
+    from app.core import database
+
+    monkeypatch.setattr(database, "SessionLocal", factory)
 
     yield factory
     engine.dispose()
@@ -635,11 +640,22 @@ class TestRunJob:
             lambda: FakePluggy(updating_calls=0, final_status="LOGIN_ERROR"),
         )
 
+        _make_item(session := db_factory(), item_id="item-1")
+        session.close()
+
         final = sync_service.run_job(job.id, USER_ID, item_timeout=2, poll_interval=0.05)
 
         assert final["status"] == JOB_ERROR
         assert final["detail"][0]["item_status"] == "LOGIN_ERROR"
         assert "reconecte" in final["detail"][0]["error"].lower()
+
+        # O erro fica gravado na conexão: é dele que saem o alerta do feed,
+        # a notificação e o aviso do agente.
+        leitura = db_factory()
+        try:
+            assert leitura.query(PluggyItem).filter_by(item_id="item-1").one().status == "LOGIN_ERROR"
+        finally:
+            leitura.close()
 
     def test_um_item_falho_e_outro_ok_vira_partial(self, db_factory, monkeypatch):
         session = db_factory()
@@ -868,6 +884,47 @@ class TestItemWebhook:
 
         assert body["started_job"] is False
         assert body["job_id"] == existente["job_id"]
+
+    def test_item_deleted_marca_a_conexao_como_removida(self, client, db, monkeypatch, no_autostart):
+        import app.api.v1.routes.pluggy as routes
+
+        _make_item(db, item_id="item-1")
+        monkeypatch.setattr(routes, "resolve_user_from_item", lambda item_id: USER_ID)
+
+        client.post("/api/v1/pluggy/webhook", json={"event": "item/deleted", "itemId": "item-1"})
+
+        db.expire_all()
+        assert db.query(PluggyItem).filter_by(item_id="item-1").one().status == "DELETED"
+
+    def test_item_error_consulta_o_item_e_grava_o_estado(self, client, db, monkeypatch, no_autostart):
+        """Erro e revogação passavam em branco: só eventos de "dados prontos" faziam algo."""
+        import app.api.v1.routes.pluggy as routes
+        import app.core.integrations.pluggy as pluggy_module
+
+        _make_item(db, item_id="item-1")
+        monkeypatch.setattr(routes, "resolve_user_from_item", lambda item_id: USER_ID)
+
+        class Revogado:
+            def get_item(self, item_id):
+                return {
+                    "id": item_id, "status": "LOGIN_ERROR", "executionStatus": "CONSENT_REVOKED",
+                    "consentExpiresAt": "2027-03-01T00:00:00.000Z",
+                    "lastUpdatedAt": "2026-11-20T10:00:00.000Z",
+                }
+
+        monkeypatch.setattr(pluggy_module, "PluggyClient", Revogado)
+
+        body = client.post(
+            "/api/v1/pluggy/webhook", json={"event": "item/error", "itemId": "item-1"}
+        ).json()
+
+        assert body["started_job"] is False
+        db.expire_all()
+        item = db.query(PluggyItem).filter_by(item_id="item-1").one()
+        assert item.status == "LOGIN_ERROR"
+        assert item.execution_status == "CONSENT_REVOKED"
+        assert item.consent_expires_at.date() == date(2027, 3, 1)
+        assert item.last_updated_at.date() == date(2026, 11, 20)
 
     def test_evento_irrelevante_nao_dispara_job(self, client, db, monkeypatch, no_autostart):
         import app.api.v1.routes.pluggy as routes

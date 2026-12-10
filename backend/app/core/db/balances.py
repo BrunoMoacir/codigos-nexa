@@ -61,10 +61,22 @@ class BalanceSnapshot:
     captured_at: datetime
 
 
-def save_account_balances(user_id: str, item_id: str | None, accounts: list[dict]) -> int:
-    """Persiste um snapshot de saldo por conta. Retorna quantos gravou."""
+def save_account_balances(
+    user_id: str,
+    item_id: str | None,
+    accounts: list[dict],
+    conector: Optional[dict] = None,
+) -> int:
+    """
+    Persiste um snapshot de saldo por conta. Retorna quantos gravou.
+
+    `conector` é o `connector` do GET /items/{id}. O objeto Account da Pluggy
+    não traz o banco: sem o conector, o nome caía em `marketingName`/`name`
+    e o saldo do Nubank era gravado como banco "Conta Corrente".
+    """
     if not accounts:
         return 0
+    banco_do_item = conector.get("name") if isinstance(conector, dict) and conector.get("name") else None
     saved = 0
     try:
         from app.core.database import SessionLocal
@@ -86,7 +98,7 @@ def save_account_balances(user_id: str, item_id: str | None, accounts: list[dict
                     user_id=user_id,
                     item_id=item_id,
                     account_id=str(account_id),
-                    bank_name=_extract_bank_name(account),
+                    bank_name=banco_do_item or _extract_bank_name(account),
                     account_type=normalize_account_type(account),
                     balance=balance,
                     currency=str(account.get("currencyCode") or "BRL"),

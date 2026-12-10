@@ -1,7 +1,7 @@
 """
 app/architect/calculators/consortium.py - Calculadora de Consórcio (Monte Carlo)
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 2.0.0
 
 Responsabilidade:

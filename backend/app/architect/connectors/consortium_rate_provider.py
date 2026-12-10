@@ -1,7 +1,7 @@
 """
 app/architect/connectors/consortium_rate_provider.py
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 Version: 1.0.0
 
 Responsabilidade:

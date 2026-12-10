@@ -306,7 +306,7 @@ def _collect_alert_summary(user_id: str, today: date) -> list[DigestEvent]:
 # ── Formatação HTML ───────────────────────────────────────────────────
 
 def _format_html(payload: DigestPayload) -> tuple[str, str]:
-    subject = f"Nexa — Seu resumo financeiro de {payload.digest_date.strftime('%d/%m/%Y')}"
+    subject = f"HIVE — Seu resumo financeiro de {payload.digest_date.strftime('%d/%m/%Y')}"
 
     rows_html = ""
     for ev in payload.events:
@@ -324,13 +324,13 @@ def _format_html(payload: DigestPayload) -> tuple[str, str]:
 
     html_body = f"""
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#1a1a2e">Seu resumo Nexa — {payload.digest_date.strftime('%d/%m/%Y')}</h2>
+  <h2 style="color:#1a1a2e">Seu resumo HIVE — {payload.digest_date.strftime('%d/%m/%Y')}</h2>
   <table style="width:100%;border-collapse:collapse">
     {rows_html}
   </table>
   <hr style="margin:24px 0;border:none;border-top:1px solid #eee"/>
   <p style="font-size:11px;color:#999">
-    Para ajustar a frequência dos seus alertas, acesse Configurações no app Nexa.
+    Para ajustar a frequência dos seus alertas, acesse Configurações no app HIVE.
   </p>
 </div>
 """

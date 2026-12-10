@@ -235,7 +235,7 @@ def get_evidence_zip(
         content=zip_bytes,
         media_type="application/zip",
         headers={
-            "Content-Disposition": f'attachment; filename="dossie_nexa_{user_id}.zip"'
+            "Content-Disposition": f'attachment; filename="dossie_hive_{user_id}.zip"'
         },
     )
 

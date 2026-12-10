@@ -86,7 +86,7 @@ class NegotiationOpportunityDetector:
 
         Args:
             transactions_df: Histórico de transações limpas do usuário.
-            health_score:    Score Nexa atual do usuário (0-100), ou None quando
+            health_score:    Score HIVE atual do usuário (0-100), ou None quando
                              o perfil não pôde ser calculado — ver
                              `negotiator/health_score.score_nexa`. Sem score,
                              o gatilho HEALTH_SCORE_ALTO não dispara: ele
@@ -321,7 +321,7 @@ class NegotiationOpportunityDetector:
             health_score=health_score,
             months_as_good_payer=good_payer_months,
             description=(
-                f"Seu Score Nexa é {health_score}/100 — perfil de baixo risco. "
+                f"Seu Score HIVE é {health_score}/100 — perfil de baixo risco. "
                 f"Você tem bom histórico ({good_payer_months} meses sem juros rotativos) "
                 "e pode usar isso para negociar melhores condições proativamente."
             ),

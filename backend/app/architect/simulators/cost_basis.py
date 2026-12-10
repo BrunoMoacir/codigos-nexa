@@ -1,7 +1,7 @@
 """
 app/architect/simulators/cost_basis.py — Base de custo única (F3)
 
-Feature: F3 - Nexa Architect
+Feature: F3 - HIVE Architect
 
 Por que este módulo existe:
     O StrategyEngine produz o NÚMERO ("financiar custa X") e o SensitivityAnalyzer

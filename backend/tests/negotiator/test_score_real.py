@@ -1,5 +1,5 @@
 """
-O Score Nexa do F13 era 50 para todo mundo, sempre.
+O Score HIVE do F13 era 50 para todo mundo, sempre.
 
 Duas cópias idênticas de um helper — `negotiator/router.py` e
 `agent/tools/get_negotiation_script.py` — faziam:
@@ -296,7 +296,7 @@ class TestMarcadorDeFonte:
     def test_sem_score_a_fonte_nao_e_declarada_e_ha_aviso(self):
         dados = self._relatorio(None)
         assert "user_profile_analyzer" not in dados["data_sources"]
-        assert any("Score Nexa indisponível" in a for a in dados["warnings"])
+        assert any("Score HIVE indisponível" in a for a in dados["warnings"])
 
     def test_o_resumo_nao_afirma_um_score_que_nao_existe(self):
         assert "/100" not in self._relatorio(None)["summary"]

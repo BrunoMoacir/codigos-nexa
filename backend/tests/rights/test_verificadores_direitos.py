@@ -282,7 +282,7 @@ class TestAbonoSalarial:
     def test_declara_os_requisitos_que_a_nexa_nao_verifica(self):
         """
         Caber no teto de renda é UM dos quatro requisitos. Os outros dependem
-        da RAIS/eSocial e do tempo de inscrição no PIS — dados que a Nexa não
+        da RAIS/eSocial e do tempo de inscrição no PIS — dados que o HIVE não
         tem e sobre os quais não pode afirmar nada.
         """
         r = PisPasepChecker().check("u", _ctx(_salario(12, 2_000.0)))
@@ -423,4 +423,4 @@ class TestToolDoAgente:
         parte da funcionalidade que consulta de verdade.
         """
         texto = self._rodar(_salario(6, 4_000.0))
-        assert "CONSULTA REAL NA NEXA" in texto
+        assert "CONSULTA REAL NO HIVE" in texto
