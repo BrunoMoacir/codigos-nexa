@@ -366,7 +366,7 @@ _PUBLICAS: dict[str, str] = {
     "/auth/verify-email": "consome token de conta",
     "/auth/resend-verification": "fluxo de verificação",
     "/auth/check-email": "passo 1 do cadastro, antes de existir conta — limitado a 20/min",
-    "/webhook": "webhook Pluggy — autenticado por assinatura HMAC",
+    "/pluggy/webhook": "webhook Pluggy — autenticado por assinatura HMAC",
     "/transactions/webhook": "webhook Pluggy — assinatura HMAC",
     "/billing/webhook": "webhook Stripe — assinatura + anti-replay",
     "/billing/plans": "catálogo público de planos",
@@ -376,6 +376,16 @@ _PUBLICAS: dict[str, str] = {
     "/optimizer/promotions/opportunities": "catálogo público",
     "/push/vapid-public-key": "chave PÚBLICA de push",
 }
+
+
+def _caminho_sem_prefixo_api(caminho: str) -> str:
+    """Compara a allowlist com os caminhos internos antes do prefixo global."""
+    prefixo = "/api/v1"
+    if caminho == prefixo:
+        return "/"
+    if caminho.startswith(prefixo + "/"):
+        return caminho[len(prefixo):]
+    return caminho
 
 
 class TestRouterDeRetencao:
@@ -405,13 +415,13 @@ class TestNenhumaRotaSemAutenticacao:
         sem_auth = sorted(
             f"{sorted(r.methods)} {r.path}"
             for r in rotas
-            if r.path not in _PUBLICAS and not _tem_auth(r)
+            if _caminho_sem_prefixo_api(r.path) not in _PUBLICAS and not _tem_auth(r)
         )
         assert not sem_auth, f"rotas sem dependência de autenticação: {sem_auth}"
 
     def test_a_allowlist_nao_tem_entrada_morta(self, rotas):
         """Entrada que não corresponde a rota nenhuma esconde a próxima."""
-        caminhos = {r.path for r in rotas} | {
+        caminhos = {_caminho_sem_prefixo_api(r.path) for r in rotas} | {
             "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc",
         }
         mortas = sorted(set(_PUBLICAS) - caminhos)
