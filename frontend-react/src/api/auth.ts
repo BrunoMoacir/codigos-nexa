@@ -55,6 +55,13 @@ export function googleAuthErrorMessage(error: unknown): string {
       return 'Login Google ainda não está habilitado no backend.';
     }
     const detail = error.response?.data?.detail;
+    if (
+      error.response?.status === 400
+      && typeof detail === 'string'
+      && detail.toLowerCase().includes('aceite os termos')
+    ) {
+      return 'Essa conta ainda não está cadastrada. Crie sua conta antes de entrar com o Google.';
+    }
     if (typeof detail === 'string' && detail.trim()) return detail;
   }
   return 'Não foi possível autenticar com Google. Verifique sua conexão e tente novamente.';
