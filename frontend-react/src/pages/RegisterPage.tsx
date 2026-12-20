@@ -842,7 +842,7 @@ export const RegisterPage: React.FC = () => {
                     <GoogleSignInButton
                       className="rp-google"
                       clientId={googleClientId}
-                      text="signup_with"
+                      text="continue_with"
                       onCredential={handleGoogleSignupCredential}
                     />
                     <div className="rp-or">ou</div>

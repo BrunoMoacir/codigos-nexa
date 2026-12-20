@@ -7,7 +7,7 @@ type GoogleCredentialResponse = {
 type GoogleButtonOptions = {
   theme: 'outline';
   size: 'large';
-  text: 'signin_with' | 'signup_with';
+  text: 'signin_with' | 'signup_with' | 'continue_with';
   shape: 'rectangular';
   width: number;
 };
@@ -60,7 +60,7 @@ function loadGoogleIdentity(): Promise<GoogleIdentity> {
 
 interface GoogleSignInButtonProps {
   clientId: string;
-  text: 'signin_with' | 'signup_with';
+  text: 'signin_with' | 'signup_with' | 'continue_with';
   onCredential: (credential: string) => Promise<void> | void;
   className?: string;
 }

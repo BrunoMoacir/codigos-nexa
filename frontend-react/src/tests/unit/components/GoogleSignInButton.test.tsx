@@ -34,4 +34,15 @@ describe('GoogleSignInButton', () => {
       text: 'signin_with',
     });
   });
+
+  it('aceita a variante oficial “continuar com Google” para inscrição', async () => {
+    const initialize = vi.fn();
+    const renderButton = vi.fn();
+    window.google = { accounts: { id: { initialize, renderButton } } };
+
+    render(<GoogleSignInButton clientId="public-client-id" text="continue_with" onCredential={vi.fn()} />);
+
+    await waitFor(() => expect(renderButton).toHaveBeenCalledOnce());
+    expect(renderButton.mock.calls[0][1]).toMatchObject({ text: 'continue_with' });
+  });
 });
