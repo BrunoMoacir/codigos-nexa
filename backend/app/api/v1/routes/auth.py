@@ -1,36 +1,49 @@
-from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, status, Request
-from fastapi.security import OAuth2PasswordRequestForm
+import asyncio
+import logging
 import re
-from datetime import datetime, timezone
+import secrets
+import uuid
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
 
+import jwt
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, Field, field_validator
 from slowapi import Limiter
-from app.core.ip_cliente import ip_do_cliente
-from app.core.antibot import exigir_humano
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from app.core import audit
+from app.core.antibot import exigir_humano
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.db.users import create_user, get_user_by_email, get_user_by_id
+from app.core.ip_cliente import ip_do_cliente
+from app.core.models.user import User
 from app.core.security import (
-    verify_password,
-    get_password_hash,
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    TokenData,
     create_access_token,
     create_refresh_token,
     decode_refresh_token,
-    revoke_token,
     get_current_token_data,
     get_current_user,
-    TokenData,
-    ACCESS_TOKEN_EXPIRE_MINUTES,
+    get_password_hash,
+    revoke_token,
+    verify_password,
 )
-from app.core.db.users import get_user_by_email, get_user_by_id, create_user
-from app.core.database import get_db
-from app.core import audit
-from sqlalchemy.orm import Session
-
-import logging
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 limiter = Limiter(key_func=ip_do_cliente)
 logger_auth = logging.getLogger(__name__)
+_GOOGLE_JWKS_CLIENT = jwt.PyJWKClient(
+    "https://www.googleapis.com/oauth2/v3/certs",
+    cache_jwk_set=True,
+    lifespan=300,
+    timeout=5,
+)
 
 # Hash fictício usado para equalizar o tempo de resposta quando o usuário
 # não é encontrado — evita timing attack / enumeração de contas.
@@ -150,6 +163,107 @@ class Token(BaseModel):
     user_id: str
     full_name: str | None = None
     refresh_token: str | None = None   # sessão longa vive aqui; access dura 30min
+
+
+class GoogleToken(Token):
+    email: str
+
+
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(min_length=1, max_length=8192)
+    accepted_terms: bool = False
+
+
+def _verificar_credencial_google(credential: str) -> dict[str, Any]:
+    """Valida assinatura e claims do ID token usando as chaves públicas do Google."""
+    client_id = settings.GOOGLE_CLIENT_ID.strip()
+    if not client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Login Google não está configurado no servidor.",
+        )
+
+    try:
+        signing_key = _GOOGLE_JWKS_CLIENT.get_signing_key_from_jwt(credential)
+        claims = jwt.decode(
+            credential,
+            signing_key.key,
+            algorithms=["RS256"],
+            audience=client_id,
+            issuer=("accounts.google.com", "https://accounts.google.com"),
+            options={"require": ["exp", "iat", "sub", "aud", "iss", "email", "email_verified"]},
+        )
+    except jwt.PyJWKClientConnectionError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Não foi possível validar a credencial Google no momento.",
+        ) from None
+    except jwt.PyJWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Credencial Google inválida ou expirada.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
+
+    subject = claims.get("sub")
+    email = claims.get("email")
+    if (
+        not isinstance(subject, str)
+        or not subject
+        or len(subject) > 255
+        or not isinstance(email, str)
+        or not _EMAIL_RE.fullmatch(normalizar_email(email))
+        or claims.get("email_verified") is not True
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="A conta Google precisa ter um e-mail verificado.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    name = claims.get("name")
+    if not isinstance(name, str) or len(name.strip()) > 120:
+        name = None
+    return {
+        "sub": subject,
+        "email": normalizar_email(email),
+        "full_name": name.strip() if name else None,
+    }
+
+
+def _resposta_sessao_google(user: User, ip: str, request_id: str | None) -> dict[str, Any]:
+    audit.log_login_success(user_id=user.user_id, ip=ip, request_id=request_id)
+    return {
+        "access_token": create_access_token(
+            data={"sub": user.user_id},
+            expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+        ),
+        "token_type": "bearer",
+        "user_id": user.user_id,
+        "full_name": user.full_name,
+        "refresh_token": create_refresh_token(user.user_id),
+        "email": user.email,
+    }
+
+
+def _email_google_ja_cadastrado(db: Session, email: str) -> User | None:
+    return db.query(User).filter(func.lower(User.email) == email).first()
+
+
+def _conflito_conta_google(email: str, ip: str, request_id: str | None) -> HTTPException:
+    audit.log_login_failure(
+        email=email,
+        ip=ip,
+        reason="google_email_already_registered",
+        request_id=request_id,
+    )
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail=(
+            "Já existe uma conta com este e-mail. Entre com e-mail e senha; "
+            "as contas não são vinculadas automaticamente."
+        ),
+    )
 
 
 class RefreshRequest(BaseModel):
@@ -370,6 +484,87 @@ async def login_for_access_token(request: Request, form_data: OAuth2PasswordRequ
         "full_name": user.get("full_name"),
         "refresh_token": create_refresh_token(user["user_id"]),
     }
+
+
+@router.post("/google", response_model=GoogleToken)
+@limiter.limit("10/minute")
+async def login_with_google(
+    request: Request,
+    body: GoogleAuthRequest,
+    db: Session = Depends(get_db),
+):
+    """Valida uma credencial GIS e autentica/cria a conta Nexa correspondente."""
+    claims = await asyncio.to_thread(_verificar_credencial_google, body.credential)
+    google_sub = claims["sub"]
+    email = claims["email"]
+    ip = ip_do_cliente(request)
+    request_id = getattr(request.state, "request_id", None)
+
+    user = db.query(User).filter(User.google_sub == google_sub).first()
+    if user is not None:
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Esta conta está desativada.",
+            )
+        return _resposta_sessao_google(user, ip, request_id)
+
+    if _email_google_ja_cadastrado(db, email) is not None:
+        raise _conflito_conta_google(email, ip, request_id)
+    if not body.accepted_terms:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Aceite os termos de uso e a política de privacidade para criar sua conta.",
+        )
+
+    agora = datetime.now(UTC)
+    user = User(
+        user_id=str(uuid.uuid4()),
+        email=email,
+        # A conta Google não tem senha local até que o usuário defina uma.
+        # A senha aleatória e não armazenada impede autenticação por senha.
+        hashed_password=get_password_hash(secrets.token_urlsafe(32)),
+        google_sub=google_sub,
+        full_name=claims["full_name"] or email.split("@", 1)[0],
+        is_active=True,
+        email_verified=True,
+        email_verified_at=agora,
+        terms_accepted_at=agora,
+    )
+    db.add(user)
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        # Dois callbacks simultâneos do mesmo Google podem tentar criar a
+        # conta. A unicidade no banco decide a corrida; a segunda request
+        # autentica a conta vencedora, sem criar duplicata.
+        user = db.query(User).filter(User.google_sub == google_sub).first()
+        if user is not None:
+            if not user.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Esta conta está desativada.",
+                )
+            return _resposta_sessao_google(user, ip, request_id)
+        if _email_google_ja_cadastrado(db, email) is not None:
+            raise _conflito_conta_google(email, ip, request_id)
+        logger_auth.error("Falha de integridade ao criar conta Google sem conflito identificável.")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Não foi possível criar a conta. Tente novamente.",
+        ) from None
+
+    audit.log_register(user_id=user.user_id, email=email, ip=ip, request_id=request_id)
+    try:
+        from app.settings.router import create_default_settings
+
+        create_default_settings(user_id=user.user_id, db=db)
+    except Exception:
+        logger_auth.exception("Não foi possível criar configurações padrão para conta Google.")
+
+    return _resposta_sessao_google(user, ip, request_id)
 
 
 @router.post("/refresh", response_model=Token)

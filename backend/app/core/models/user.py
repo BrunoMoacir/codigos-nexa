@@ -1,8 +1,10 @@
 # app/models/user.py
-from sqlalchemy import Column, String, DateTime, Boolean
+from sqlalchemy import Boolean, Column, DateTime, String
 from sqlalchemy.sql import func
+
 from app.core.cifra import TextoCifrado
 from app.core.database import Base
+
 
 class User(Base):
     __tablename__ = "users"
@@ -10,6 +12,7 @@ class User(Base):
     user_id = Column(String, primary_key=True, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
+    google_sub = Column(String, nullable=True, unique=True, index=True)
     full_name = Column(String)
     is_active = Column(Boolean, default=True, nullable=False, server_default="true")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
