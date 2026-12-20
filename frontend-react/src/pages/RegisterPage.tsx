@@ -3,6 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { API_BASE_URL } from '../api/client';
 import { cabecalhoAntiRobo, useAntiRobo } from '../hooks/useAntiRobo';
+import { authenticateWithGoogle, googleAuthErrorMessage } from '../api/auth';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 
 // ─── Utils ───────────────────────────────────────────────────────────────────
 const fmtCPF = (v: string) => {
@@ -248,23 +250,21 @@ const css = `
   /* ── Google button ── */
   .rp-google {
     width: 100%;
-    padding: 12px 16px;
-    background: rgba(243,239,234,0.06);
-    border: 1px solid rgba(243,239,234,0.13);
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    font-family: inherit;
-    font-size: 0.83rem;
-    font-weight: 600;
-    color: rgba(243,239,234,0.82);
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
+    min-height: 40px;
     margin-bottom: 10px;
   }
-  .rp-google:hover { background: rgba(243,239,234,0.1); border-color: rgba(243,239,234,0.2); }
+  .rp-google [role="status"] { margin-top: 8px; color: rgba(243,239,234,0.55); font-size: 0.72rem; text-align: center; }
+  .rp-google-back {
+    display: block;
+    margin: 12px auto 0;
+    padding: 6px;
+    background: transparent;
+    border: 0;
+    color: rgba(243,239,234,0.55);
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
 
   .rp-or {
     display: flex;
@@ -630,6 +630,8 @@ export const RegisterPage: React.FC = () => {
   const [errs1, setErrs1] = useState({ name: '', email: '', cpf: '', phone: '', password: '', confirm: '' });
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [emailTaken, setEmailTaken] = useState(false);
+  const [googleCredential, setGoogleCredential] = useState('');
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
   const [loading, setLoading] = useState(false);
   const antiRobo = useAntiRobo('register');
@@ -691,6 +693,15 @@ export const RegisterPage: React.FC = () => {
     if (!termAccepted || !privAccepted) { setTermErr(true); return; }
     setLoading(true);
     try {
+      if (googleCredential) {
+        const data = await authenticateWithGoogle(googleCredential, true);
+        setName(data.full_name || data.email.split('@')[0]);
+        setEmail(data.email || '');
+        setGoogleCredential('');
+        setStep(4);
+        return;
+      }
+
       // Registrar
       const tokenAntiRobo = await antiRobo.aguardarToken();
       const res = await fetch(`${API_BASE_URL}/auth/register`, {
@@ -729,11 +740,22 @@ export const RegisterPage: React.FC = () => {
       }
 
       setStep(4);
-    } catch {
-      toast.error('Erro de conexão. Verifique sua internet.');
+    } catch (error) {
+      toast.error(googleCredential
+        ? googleAuthErrorMessage(error)
+        : 'Erro de conexão. Verifique sua internet.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleSignupCredential = (credential: string) => {
+    setGoogleCredential(credential);
+    setTermAccepted(false);
+    setPrivAccepted(false);
+    setTermErr(false);
+    setStep(3);
+    toast('Revise e aceite os termos e a política de privacidade para concluir o cadastro.');
   };
 
   const dot = (n: number) => step > n ? 'done' : step === n ? 'active' : '';
@@ -810,16 +832,12 @@ export const RegisterPage: React.FC = () => {
                     <div className="rp-card-label">Passo 1 de 3</div>
                     <div className="rp-card-title">Crie sua conta</div>
 
-                    {/* Google */}
-                    <button type="button" className="rp-google" onClick={() => alert('OAuth Google em breve')}>
-                      <svg width="16" height="16" viewBox="0 0 24 24">
-                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                      </svg>
-                      Continuar com Google
-                    </button>
+                    <GoogleSignInButton
+                      className="rp-google"
+                      clientId={googleClientId}
+                      text="signup_with"
+                      onCredential={handleGoogleSignupCredential}
+                    />
                     <div className="rp-or">ou</div>
 
                     <form onSubmit={handleStep1} noValidate>
@@ -954,8 +972,18 @@ export const RegisterPage: React.FC = () => {
                     )}
 
                     <button className="rp-btn" style={{ marginTop: 14 }} onClick={handleStep3} disabled={loading}>
-                      {loading ? 'Criando conta…' : 'Confirmar e entrar'}
+                      {loading ? (googleCredential ? 'Conectando…' : 'Criando conta…') : googleCredential ? 'Aceitar e criar conta com Google' : 'Confirmar e entrar'}
                     </button>
+                    {googleCredential && (
+                      <button
+                        type="button"
+                        className="rp-google-back"
+                        onClick={() => { setGoogleCredential(''); setStep(1); }}
+                        disabled={loading}
+                      >
+                        Voltar e cadastrar com e-mail
+                      </button>
+                    )}
                   </>
                 )}
               </div>

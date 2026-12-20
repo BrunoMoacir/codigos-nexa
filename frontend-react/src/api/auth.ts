@@ -1,7 +1,8 @@
 import apiClient from './client';
 import { session } from './session';
-import type { LoginResponse, RegisterRequest, RegisterResponse } from './types';
+import type { GoogleAuthResponse, LoginResponse, RegisterRequest, RegisterResponse } from './types';
 import { cabecalhoAntiRobo } from '../hooks/useAntiRobo';
+import { isAxiosError } from 'axios';
 
 /**
  * Autenticação real contra o backend.
@@ -27,6 +28,36 @@ export async function login(email: string, password: string): Promise<LoginRespo
   });
   session.save(data, usuario);
   return data;
+}
+
+/**
+ * Troca a credencial recebida do Google por uma sessão Nexa validada pelo backend.
+ * A credencial Google nunca é persistida no navegador.
+ */
+export async function authenticateWithGoogle(
+  credential: string,
+  acceptedTerms = false,
+): Promise<GoogleAuthResponse> {
+  const { data } = await apiClient.post<GoogleAuthResponse>('/auth/google', {
+    credential,
+    accepted_terms: acceptedTerms,
+  });
+  session.save({
+    ...data,
+    full_name: data.full_name || data.email.split('@')[0],
+  }, data.email);
+  return data;
+}
+
+export function googleAuthErrorMessage(error: unknown): string {
+  if (isAxiosError<{ detail?: unknown }>(error)) {
+    if (error.response?.status === 404) {
+      return 'Login Google ainda não está habilitado no backend.';
+    }
+    const detail = error.response?.data?.detail;
+    if (typeof detail === 'string' && detail.trim()) return detail;
+  }
+  return 'Não foi possível autenticar com Google. Verifique sua conexão e tente novamente.';
 }
 
 /** Cria a conta e já entra nela — o /register não devolve tokens. */

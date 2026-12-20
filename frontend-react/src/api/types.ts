@@ -8,7 +8,13 @@ export interface LoginResponse {
   access_token: string;
   token_type: string;
   user_id: string;
+  refresh_token?: string | null;
   full_name?: string;
+  email?: string;
+}
+
+export interface GoogleAuthResponse extends LoginResponse {
+  email: string;
 }
 
 export interface RegisterRequest {

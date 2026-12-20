@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { destinoSeguro } from '../utils/destinoSeguro';
 import toast from 'react-hot-toast';
 import { API_BASE_URL } from '../api/client';
+import { authenticateWithGoogle, googleAuthErrorMessage } from '../api/auth';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 
 // ─── Slot-machine letter (ticker financeiro) ─────────────────────────────────
 const SLOT_CHARS = ['$', '¥', '€', '%', '+', '#', '8', '4', '2', '1', '9', '6', '3', '7', '0', '5'];
@@ -456,6 +458,9 @@ const css = `
   .lp-btn:focus-visible, .lp-btn-register:focus-visible, .lp-help-link:focus-visible { outline: 2px solid var(--ds-ouro); outline-offset: 3px; }
 
   .lp-separator { border-top: 1px solid rgba(237,230,214,0.1); margin: 22px 0 16px; }
+  .lp-google-slot { width: 100%; min-height: 40px; margin-top: 16px; }
+  .lp-google-slot [role="status"] { margin-top: 8px; color: var(--ds-cinza); font-size: 0.72rem; text-align: center; }
+  .lp-google-label { margin-top: 14px; color: var(--ds-cinza); font-family: var(--f-mono); font-size: 0.65rem; text-align: center; }
 
   .lp-help-link {
     font-family: var(--f-mono);
@@ -501,6 +506,7 @@ export const LoginPage: React.FC = () => {
   const [loginPassword, setLoginPassword] = useState('');
   const [loading, setLoading]             = useState(false);
   const [errs, setErrs]                   = useState({ email: false, password: false });
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -545,6 +551,16 @@ export const LoginPage: React.FC = () => {
       toast.error('Erro de conexão. Verifique sua internet.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    try {
+      const data = await authenticateWithGoogle(credential);
+      if (data.user_id) localStorage.removeItem(`hive-session:${data.user_id}`);
+      navigate(destinoSeguro(params.get('next')), { replace: true });
+    } catch (error) {
+      toast.error(googleAuthErrorMessage(error));
     }
   };
 
@@ -632,6 +648,13 @@ export const LoginPage: React.FC = () => {
                   </button>
                 </form>
 
+                <div className="lp-google-label">ou entre com</div>
+                <GoogleSignInButton
+                  className="lp-google-slot"
+                  clientId={googleClientId}
+                  text="signin_with"
+                  onCredential={handleGoogleCredential}
+                />
                 <div className="lp-separator" />
                 <Link to="/register" className="lp-btn-register">Criar uma conta →</Link>
               </div>

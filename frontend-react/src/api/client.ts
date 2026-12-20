@@ -51,7 +51,7 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 // renovação. Duas renovações concorrentes usariam o mesmo refresh token, e a
 // segunda seria lida pelo backend como reuso de token rotacionado (vazamento).
 
-const AUTH_PATHS = ['/auth/token', '/auth/register', '/auth/refresh', '/auth/forgot-password',
+const AUTH_PATHS = ['/auth/token', '/auth/register', '/auth/google', '/auth/refresh', '/auth/forgot-password',
   '/auth/reset-password', '/auth/verify-email', '/auth/resend-verification'];
 
 let renovando: Promise<string | null> | null = null;
