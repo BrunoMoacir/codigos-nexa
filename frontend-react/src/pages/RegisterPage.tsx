@@ -254,6 +254,12 @@ const css = `
     margin-bottom: 10px;
   }
   .rp-google [role="status"] { margin-top: 8px; color: rgba(243,239,234,0.55); font-size: 0.72rem; text-align: center; }
+  .rp-google-prompt {
+    margin: 0 0 8px;
+    color: rgba(243,239,234,0.72);
+    font-size: 0.78rem;
+    text-align: center;
+  }
   .rp-google-back {
     display: block;
     margin: 12px auto 0;
@@ -832,6 +838,7 @@ export const RegisterPage: React.FC = () => {
                     <div className="rp-card-label">Passo 1 de 3</div>
                     <div className="rp-card-title">Crie sua conta</div>
 
+                    <div className="rp-google-prompt">Inscreva-se com sua conta Google</div>
                     <GoogleSignInButton
                       className="rp-google"
                       clientId={googleClientId}
